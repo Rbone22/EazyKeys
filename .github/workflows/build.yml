@@ -27,12 +27,37 @@ jobs:
             cmake_args: -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
             pluginval: https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
 
+    env:
+      # Opcional: URL privada de un ZIP del AAX SDK de Avid (Settings > Secrets > Actions > AAX_SDK_URL)
+      AAX_SDK_URL: ${{ secrets.AAX_SDK_URL }}
+
     steps:
       - uses: actions/checkout@v4
 
+      - name: Version
+        id: version
+        shell: bash
+        run: echo "version=$(sed -n 's/^project(EazyKeys VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch AAX SDK (optional)
+        id: aax
+        shell: bash
+        run: |
+          if [ -z "$AAX_SDK_URL" ]; then
+            echo "No AAX_SDK_URL secret: building VST3 only."
+            echo "arg=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -sSL -o aax.zip "$AAX_SDK_URL"
+          unzip -q aax.zip -d aax_sdk
+          SDK=$(dirname "$(find "$PWD/aax_sdk" -path '*/Interfaces/AAX.h' | head -1)")
+          SDK=$(dirname "$SDK")
+          echo "AAX SDK: $SDK"
+          echo "arg=-DEAZYKEYS_AAX_SDK=$SDK" >> "$GITHUB_OUTPUT"
+
       - name: Configure
         shell: bash
-        run: cmake -S . -B build ${{ matrix.cmake_args }} -DEAZYKEYS_BUILD_TESTS=ON
+        run: cmake -S . -B build ${{ matrix.cmake_args }} -DEAZYKEYS_BUILD_TESTS=ON ${{ steps.aax.outputs.arg }}
 
       - name: Build
         shell: bash
@@ -47,7 +72,11 @@ jobs:
 
       - name: Ad-hoc code sign (macOS)
         if: runner.os == 'macOS'
-        run: codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3"
+        run: |
+          codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3"
+          if [ -d "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" ]; then
+            codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin"
+          fi
 
       - name: Validate with pluginval
         shell: bash
@@ -62,26 +91,60 @@ jobs:
           fi
           "$PV" --strictness-level 5 --skip-gui-tests --validate-in-process --validate "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3"
 
-      - name: Package
+      - name: Build installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $aax = ""
+          if (Test-Path "build\EazyKeys_artefacts\Release\AAX\Eazy Keys.aaxplugin") { $aax = "/DWithAAX" }
+          $build = (Resolve-Path "build\EazyKeys_artefacts\Release").Path
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" "/DBuildDir=$build" $aax "installer\windows\EazyKeys.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path installer_out | Out-Null
+          Move-Item "installer\windows\EazyKeys-*-Windows-Setup.exe" installer_out\
+
+      - name: Build installer (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p installer_out
+          ./installer/macos/build_pkg.sh "${{ steps.version.outputs.version }}" \
+            "build/EazyKeys_artefacts/Release" \
+            "installer_out/EazyKeys-${{ steps.version.outputs.version }}-macOS-Installer.pkg"
+
+      - name: Package plugin files (manual install)
         shell: bash
         run: |
           mkdir -p dist
           cp -R "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3" dist/
+          if [ -d "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" ]; then
+            cp -R "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" dist/
+          fi
           cp README.md dist/
           cd dist
           if [ "$RUNNER_OS" == "Windows" ]; then
-            7z a -tzip ../EazyKeys-Windows-VST3.zip .
+            7z a -tzip ../EazyKeys-Windows-Plugins.zip .
           else
-            ditto -c -k --keepParent "Eazy Keys.vst3" ../EazyKeys-macOS-VST3.zip
+            ditto -c -k . ../EazyKeys-macOS-Plugins.zip
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EazyKeys-${{ matrix.name }}-VST3
-          path: EazyKeys-*-VST3.zip
+          name: EazyKeys-${{ matrix.name }}-Installer
+          path: installer_out/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EazyKeys-${{ matrix.name }}-Plugins
+          path: EazyKeys-*-Plugins.zip
 
       - name: Publish release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: EazyKeys-*-VST3.zip
+          files: |
+            installer_out/*
+            EazyKeys-*-Plugins.zip

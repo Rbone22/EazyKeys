@@ -57,31 +57,47 @@ La ventana se puede redimensionar (75 % – 200 %) arrastrando la esquina.
 **Tonalidad:**
 FFT con ventana Hann (≈5 Hz de resolución) → picos espectrales con interpolación parabólica → estimación de afinación (media circular de la desviación en cents) → cromagrama de 12 notas corregido por la afinación → acumulación con memoria exponencial → correlación con los perfiles tonales de Krumhansl‑Kessler para las 24 tonalidades, con histéresis para evitar saltos. Todo el análisis corre en el hilo de audio sin reservas de memoria; la interfaz solo lee resultados atómicos.
 
-## Descargar
+## Descargar e instalar (fácil)
 
-Cada `push` compila el plugin en GitHub Actions para Windows y macOS (universal: Apple Silicon + Intel).
+Cada `push` compila el plugin en GitHub Actions para Windows y macOS (universal: Apple Silicon + Intel). En **Actions → último build → Artifacts** tienes:
 
-- **Actions → último build → Artifacts**: `EazyKeys-Windows-VST3` / `EazyKeys-macOS-VST3`.
-- Si creas un tag `v1.0.0`, se publica automáticamente una *Release* con los dos ZIP.
+| Archivo | Contenido |
+|---|---|
+| `EazyKeys-Windows-Installer` | **Instalador `.exe`** (recomendado) |
+| `EazyKeys-macOS-Installer` | **Instalador `.pkg`** (recomendado) |
+| `EazyKeys-Windows-Plugins` / `EazyKeys-macOS-Plugins` | Archivos del plugin para instalación manual |
 
-## Instalación
+Si creas un tag `v1.3.0`, se publica automáticamente una *Release* con todos los archivos.
 
-**Windows** – copia la carpeta `Eazy Keys.vst3` en:
-```
-C:\Program Files\Common Files\VST3\
-```
+### Windows
+1. Descomprime `EazyKeys-Windows-Installer.zip` y abre `EazyKeys-x.y.z-Windows-Setup.exe`.
+2. Si aparece *"Windows protegió su PC"* (el instalador no está firmado): **Más información → Ejecutar de todas formas**.
+3. Siguiente → Instalar. El plugin se copia en `C:\Program Files\Common Files\VST3\` (y en la carpeta de Pro Tools si incluye AAX).
+4. Para desinstalar: *Configuración → Aplicaciones → Eazy Keys → Desinstalar*.
 
-**macOS** – copia `Eazy Keys.vst3` en:
-```
-/Library/Audio/Plug-Ins/VST3/
-```
-El plugin está firmado *ad‑hoc* (no notarizado). Si macOS lo bloquea, ejecuta en Terminal:
+### macOS
+1. Descomprime `EazyKeys-macOS-Installer.zip` y haz doble clic en `EazyKeys-x.y.z-macOS-Installer.pkg`.
+2. Si macOS dice que no puede verificar el desarrollador (el instalador no está firmado por Apple): ciérralo, ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso de *EazyKeys…pkg* y pulsa **Abrir igualmente** (en versiones antiguas: clic derecho sobre el `.pkg` → Abrir).
+3. Continuar → Instalar (pide tu contraseña). El plugin se copia en `/Library/Audio/Plug-Ins/VST3/`.
+
+Después, abre tu DAW y vuelve a buscar plugins:
+- **FL Studio**: *Options → Manage plugins → Find plugins*; cárgalo desde un slot del Mixer.
+- **Cubase**: aparece en *Insert → Analyzer → Eazy Keys* (si no, *Studio → VST Plug-in Manager → Rescan*).
+
+### Instalación manual
+Copia `Eazy Keys.vst3` en `C:\Program Files\Common Files\VST3\` (Windows) o `/Library/Audio/Plug-Ins/VST3/` (macOS). En Mac, si se bloquea:
 ```bash
 sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Eazy Keys.vst3"
 ```
 
-**FL Studio**: *Options → Manage plugins → Find plugins*, después búscalo en *Effects → Eazy Keys* y cárgalo en un slot del Mixer.
-**Cubase**: se detecta al arrancar; aparece en *Insert → Analyzer → Eazy Keys* (si no, *Studio → VST Plug-in Manager → Rescan*).
+## Pro Tools (AAX)
+
+Pro Tools solo carga plugins **AAX**. El proyecto ya está preparado para compilar AAX, pero Avid exige dos cosas que solo puede hacer el titular del plugin:
+
+1. **AAX SDK** – Crea una cuenta gratuita en [developer.avid.com](https://developer.avid.com), descarga el *AAX SDK* y súbelo como ZIP a un lugar privado con enlace de descarga directa. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**, nombre `AAX_SDK_URL`, valor = ese enlace. El siguiente build compilará también `Eazy Keys.aaxplugin` y lo incluirá en los instaladores.
+2. **Firma PACE / iLok** – Pro Tools (versión normal) solo carga AAX firmados. Solicita a Avid/PACE las herramientas de firma (*PACE Eden / wraptool*) y una cuenta iLok de desarrollador. Sin firma, el AAX solo funciona en *Pro Tools Developer* (gratuito para desarrolladores AAX).
+
+Localmente: `cmake -S . -B build -DEAZYKEYS_AAX_SDK=/ruta/al/aax-sdk`.
 
 ## Compilar localmente
 

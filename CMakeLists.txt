@@ -19,13 +19,26 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
+# Formatos: VST3 siempre; AAX (Pro Tools) si se indica la ruta del AAX SDK de Avid:
+#   cmake ... -DEAZYKEYS_AAX_SDK=/ruta/al/aax-sdk
+set(EAZYKEYS_FORMATS VST3)
+if(EAZYKEYS_AAX_SDK)
+    if(EXISTS "${EAZYKEYS_AAX_SDK}/Interfaces/AAX.h")
+        juce_set_aax_sdk_path("${EAZYKEYS_AAX_SDK}")
+        list(APPEND EAZYKEYS_FORMATS AAX)
+        message(STATUS "Eazy Keys: AAX enabled (${EAZYKEYS_AAX_SDK})")
+    else()
+        message(FATAL_ERROR "EAZYKEYS_AAX_SDK does not point to an AAX SDK: ${EAZYKEYS_AAX_SDK}")
+    endif()
+endif()
+
 juce_add_plugin(EazyKeys
     COMPANY_NAME "Eazy Audio"
     COMPANY_WEBSITE ""
     BUNDLE_ID "com.eazyaudio.eazykeys"
     PLUGIN_MANUFACTURER_CODE Ezau
     PLUGIN_CODE Ezky
-    FORMATS VST3
+    FORMATS ${EAZYKEYS_FORMATS}
     PRODUCT_NAME "Eazy Keys"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -34,6 +47,7 @@ juce_add_plugin(EazyKeys
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx Analyzer
+    AAX_IDENTIFIER com.eazyaudio.eazykeys
     VST3_AUTO_MANIFEST FALSE)
 
 target_sources(EazyKeys PRIVATE
