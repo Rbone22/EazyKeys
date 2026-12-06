@@ -2,21 +2,28 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace EazyColours
+/** Paleta de la interfaz. Hay varios temas; theme() devuelve el activo. */
+struct Theme
 {
-    const juce::Colour bodyTop    { 0xffeeeef1 };
-    const juce::Colour bodyBottom { 0xffd6d6db };
-    const juce::Colour card       { 0xfff0f0f3 };
-    const juce::Colour textDark   { 0xff3b3b42 };
-    const juce::Colour textMid    { 0xff8b8b94 };
-    const juce::Colour pink       { 0xffff4f7e };
-    const juce::Colour cyan       { 0xff3cc8ff };
-    const juce::Colour orange     { 0xffff8a3d };
-    const juce::Colour sideTop    { 0xff505056 };
-    const juce::Colour sideBottom { 0xff36363b };
-    const juce::Colour screen     { 0xff16161b };
-    const juce::Colour valueBox   { 0xff121216 };
-}
+    juce::String name;
+    juce::Colour bodyTop, bodyBottom, cardTop, cardBottom, cardEdge, textDark, textMid;
+    juce::Colour pink, cyan, orange;              // acento principal, acento secundario, final de la franja
+    juce::Colour sideTop, sideBottom, sideText;
+    juce::Colour screen, valueBox, valueBoxTop, pillTop, pillBottom, track, knobTop, knobBottom;
+    juce::Colour bezelTop, bezelBottom, keyWhite, keyScaleWhite, keyBlack, keyScaleBlack, ledOff, listenOff;
+    bool vividScreen = false;                      // pantalla con degradado de color en vez de oscura
+};
+
+const Theme& theme();
+const Theme& themeAt (int index);
+int getThemeIndex();
+int getNumThemes();
+
+/** Cambia el tema activo; con persist = true lo guarda como preferencia del usuario. */
+void setTheme (int index, bool persist = false);
+
+/** Carga el último tema elegido (archivo de preferencias del usuario). */
+void loadThemePreference();
 
 /** Estética clara: tarjetas suaves con sombra, pantalla oscura con brillos de color, perillas oscuras con arco. */
 class EazyLookAndFeel : public juce::LookAndFeel_V4

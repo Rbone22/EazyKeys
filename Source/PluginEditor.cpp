@@ -4,11 +4,12 @@ using namespace juce;
 
 namespace
 {
-    void setupKnob (Slider& s, Colour c, const String& tip)
+    // accent: 0 = acento principal del tema, 1 = acento secundario
+    void setupKnob (Slider& s, int accent, const String& tip)
     {
+        s.getProperties().set ("accent", accent);
         s.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
         s.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
-        s.setColour (Slider::rotarySliderFillColourId, c);
         s.setRotaryParameters (MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
         s.setTooltip (tip);
     }
@@ -31,6 +32,78 @@ namespace
 }
 
 //==============================================================================
+Rectangle<float> ThemeSelector::dot (int index) const
+{
+    const float size = 16.0f, gap = 10.0f;
+    const float total = getNumThemes() * size + (getNumThemes() - 1) * gap;
+    const float x0 = (getWidth() - total) * 0.5f;
+    return { x0 + index * (size + gap), (getHeight() - size) * 0.5f, size, size };
+}
+
+int ThemeSelector::indexAt (Point<float> p) const
+{
+    for (int i = 0; i < getNumThemes(); ++i)
+        if (dot (i).expanded (4.0f).contains (p))
+            return i;
+    return -1;
+}
+
+void ThemeSelector::paint (Graphics& g)
+{
+    for (int i = 0; i < getNumThemes(); ++i)
+    {
+        const auto& t = themeAt (i);
+        auto d = dot (i);
+        const bool selected = i == getThemeIndex();
+
+        if (selected || i == hover)
+        {
+            g.setColour (theme().sideText.withAlpha (selected ? 0.9f : 0.4f));
+            g.drawEllipse (d.expanded (3.5f), 1.5f);
+        }
+
+        // Mitad: color del cuerpo / mitad: acento
+        Path left, right;
+        left.addPieSegment (d, MathConstants<float>::pi, MathConstants<float>::twoPi, 0.0f);
+        right.addPieSegment (d, 0.0f, MathConstants<float>::pi, 0.0f);
+        g.setColour (t.bodyTop);
+        g.fillPath (left);
+        g.setColour (t.pink);
+        g.fillPath (right);
+        g.setColour (Colours::black.withAlpha (0.3f));
+        g.drawEllipse (d, 0.8f);
+    }
+}
+
+void ThemeSelector::mouseDown (const MouseEvent& e)
+{
+    const int i = indexAt (e.position);
+    if (i >= 0 && i != getThemeIndex())
+    {
+        setTheme (i, true);
+        if (onChange) onChange();
+    }
+}
+
+void ThemeSelector::mouseMove (const MouseEvent& e)
+{
+    const int i = indexAt (e.position);
+    if (i != hover)
+    {
+        hover = i;
+        setTooltip (i >= 0 ? "Theme: " + themeAt (i).name : String());
+        setMouseCursor (i >= 0 ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+        repaint();
+    }
+}
+
+void ThemeSelector::mouseExit (const MouseEvent&)
+{
+    hover = -1;
+    repaint();
+}
+
+//==============================================================================
 EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     : processor (p),
       memoryAttachment (p.apvts, "memory", memoryKnob),
@@ -39,9 +112,9 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
 {
     setLookAndFeel (&lnf);
 
-    setupKnob (memoryKnob, EazyColours::pink,
+    setupKnob (memoryKnob, 0,
                "MEMORY: seconds of audio taken into account. Short = follows changes, long / infinite = most stable result for the whole song.");
-    setupKnob (thresholdKnob, EazyColours::cyan,
+    setupKnob (thresholdKnob, 1,
                "THRESHOLD: signals below this level are ignored (silence, reverb tails, noise).");
     memoryKnob.onValueChange = [this] { repaint(); };
     thresholdKnob.onValueChange = [this] { repaint(); };
@@ -56,7 +129,9 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     halfButton.onClick   = [this] { processor.multiplyTempo (0.5f); repaint(); };
     doubleButton.onClick = [this] { processor.multiplyTempo (2.0f); repaint(); };
 
-    for (auto* c : std::initializer_list<Component*> { &memoryKnob, &thresholdKnob, &listenButton, &resetButton, &halfButton, &doubleButton })
+    themeSelector.onChange = [this] { repaint(); };
+
+    for (auto* c : std::initializer_list<Component*> { &memoryKnob, &thresholdKnob, &listenButton, &resetButton, &halfButton, &doubleButton, &themeSelector })
         addAndMakeVisible (c);
 
     key = processor.getResult();
@@ -81,7 +156,8 @@ void EazyKeysPanel::resized()
     doubleButton.setBounds (Rectangle<float> (tempoC.getRight() - 58.0f, tempoC.getY() + 40.0f, 48.0f, 26.0f).toNearestInt());
 
     listenButton.setBounds (Rectangle<float> (64.0f, 64.0f).withCentre ({ side.getCentreX(), 140.0f }).toNearestInt());
-    resetButton.setBounds  (Rectangle<float> (80.0f, 26.0f).withCentre ({ side.getCentreX(), 318.0f }).toNearestInt());
+    themeSelector.setBounds (Rectangle<float> (side.getWidth() - 20.0f, 26.0f).withCentre ({ side.getCentreX(), 306.0f }).toNearestInt());
+    resetButton.setBounds  (Rectangle<float> (80.0f, 26.0f).withCentre ({ side.getCentreX(), 342.0f }).toNearestInt());
 }
 
 void EazyKeysPanel::timerCallback()
@@ -115,15 +191,15 @@ void EazyKeysPanel::paint (Graphics& g)
 
 void EazyKeysPanel::drawBody (Graphics& g)
 {
-    g.fillAll (Colour (0xff2a2a2e));
+    g.fillAll (theme().bodyBottom);
 
     g.saveState();
 
-    g.setGradientFill (ColourGradient (EazyColours::bodyTop, 0.0f, body.getY(), EazyColours::bodyBottom, 0.0f, body.getBottom(), false));
+    g.setGradientFill (ColourGradient (theme().bodyTop, 0.0f, body.getY(), theme().bodyBottom, 0.0f, body.getBottom(), false));
     g.fillRect (body);
 
     // Franja de acento a la izquierda
-    g.setGradientFill (ColourGradient (EazyColours::pink, 0.0f, body.getY(), EazyColours::orange, 0.0f, body.getBottom(), false));
+    g.setGradientFill (ColourGradient (theme().pink, 0.0f, body.getY(), theme().orange, 0.0f, body.getBottom(), false));
     g.fillRect (body.withWidth (9.0f));
 
     g.restoreState();
@@ -135,7 +211,7 @@ void EazyKeysPanel::drawScreen (Graphics& g, Rectangle<float> r)
     Path bezel;
     bezel.addRoundedRectangle (r.expanded (6.0f), 16.0f);
     DropShadow (Colours::black.withAlpha (0.18f), 14, { 0, 4 }).drawForPath (g, bezel);
-    g.setGradientFill (ColourGradient (Colours::white, r.getX(), r.getY() - 6.0f, Colour (0xffd2d2d8), r.getX(), r.getBottom() + 6.0f, false));
+    g.setGradientFill (ColourGradient (theme().bezelTop, r.getX(), r.getY() - 6.0f, theme().bezelBottom, r.getX(), r.getBottom() + 6.0f, false));
     g.fillPath (bezel);
 
     Path scr;
@@ -143,17 +219,29 @@ void EazyKeysPanel::drawScreen (Graphics& g, Rectangle<float> r)
     g.saveState();
     g.reduceClipRegion (scr);
 
-    g.setColour (EazyColours::screen);
-    g.fillRect (r);
-
     auto left = r.withWidth (r.getWidth() * 0.55f);
     auto right = r.withTrimmedLeft (left.getWidth());
-
     const float breathe = 0.85f + 0.15f * std::sin ((float) frame * 0.05f);
+
+    if (theme().vividScreen)
+    {
+        ColourGradient grad (theme().orange, r.getX(), r.getY(), theme().cyan, r.getRight(), r.getY(), false);
+        grad.addColour (0.45, theme().pink);
+        g.setGradientFill (grad);
+        g.fillRect (r);
+        g.setGradientFill (ColourGradient (Colours::black.withAlpha (0.0f), 0.0f, r.getY(), Colours::black.withAlpha (0.28f), 0.0f, r.getBottom(), false));
+        g.fillRect (r);
+    }
+    else
+    {
+    g.setColour (theme().screen);
+    g.fillRect (r);
+
     radialGlow (g, { left.getCentreX(), r.getBottom() + 30.0f }, 210.0f,
-                EazyColours::pink.withAlpha ((key.valid ? 0.55f : 0.25f) * breathe));
+                theme().pink.withAlpha ((key.valid ? 0.55f : 0.25f) * breathe));
     radialGlow (g, { right.getCentreX(), r.getBottom() + 30.0f }, 170.0f,
-                EazyColours::cyan.withAlpha ((tempo.valid ? 0.5f : 0.22f) * breathe));
+                theme().cyan.withAlpha ((tempo.valid ? 0.5f : 0.22f) * breathe));
+    }
 
     // Reflejo superior
     g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.07f), 0.0f, r.getY(), Colours::transparentWhite, 0.0f, r.getY() + 40.0f, false));
@@ -217,14 +305,15 @@ void EazyKeysPanel::drawKeyHalf (Graphics& g, Rectangle<float> r)
         auto label = col.removeFromBottom (12.0f);
         const float v = jlimit (0.0f, 1.0f, key.chroma[(size_t) i]);
         const bool tonic = key.valid && i == key.tonic;
+        const auto hi = theme().vividScreen ? Colours::white : theme().pink;
 
-        g.setColour (Colours::white.withAlpha (0.06f));
+        g.setColour (Colours::white.withAlpha (theme().vividScreen ? 0.15f : 0.06f));
         g.fillRoundedRectangle (col, 2.0f);
-        g.setColour (tonic ? EazyColours::pink : mask[(size_t) i] ? Colours::white.withAlpha (0.75f) : Colours::white.withAlpha (0.22f));
+        g.setColour (tonic ? hi : mask[(size_t) i] ? Colours::white.withAlpha (theme().vividScreen ? 0.6f : 0.75f) : Colours::white.withAlpha (0.22f));
         g.fillRoundedRectangle (col.withTrimmedTop (col.getHeight() * (1.0f - v)), 2.0f);
 
         drawText (g, KeyDetector::noteName (i, flats), label,
-                  tonic ? EazyColours::pink : Colours::white.withAlpha (mask[(size_t) i] ? 0.85f : 0.3f),
+                  tonic ? hi : Colours::white.withAlpha (mask[(size_t) i] ? 0.85f : 0.35f),
                   EazyLookAndFeel::font (8.5f, tonic));
     }
 }
@@ -267,7 +356,7 @@ void EazyKeysPanel::drawTempoHalf (Graphics& g, Rectangle<float> r)
         auto bar = info.withSizeKeepingCentre (info.getWidth() * 0.8f, 4.0f);
         g.setColour (Colours::white.withAlpha (0.1f));
         g.fillRoundedRectangle (bar, 2.0f);
-        g.setColour (EazyColours::cyan);
+        g.setColour (theme().cyan);
         g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * tempo.progress), 2.0f);
     }
     else
@@ -287,8 +376,8 @@ void EazyKeysPanel::drawScaleCard (Graphics& g, Rectangle<float> r)
     auto pills = Rectangle<float> (r.getX() + 14.0f, r.getY() + 40.0f, r.getWidth() - 28.0f, 24.0f);
     auto majorR = pills.removeFromLeft (pills.getWidth() * 0.5f).reduced (3.0f, 0.0f);
     auto minorR = pills.reduced (3.0f, 0.0f);
-    EazyLookAndFeel::drawPill (g, majorR, "MAJOR", key.valid && ! key.minor, EazyColours::pink);
-    EazyLookAndFeel::drawPill (g, minorR, "MINOR", key.valid && key.minor, EazyColours::pink);
+    EazyLookAndFeel::drawPill (g, majorR, "MAJOR", key.valid && ! key.minor, theme().pink);
+    EazyLookAndFeel::drawPill (g, minorR, "MINOR", key.valid && key.minor, theme().pink);
 
     drawMiniKeyboard (g, { r.getX() + 14.0f, r.getY() + 76.0f, r.getWidth() - 28.0f, 46.0f });
 
@@ -298,7 +387,7 @@ void EazyKeysPanel::drawScaleCard (Graphics& g, Rectangle<float> r)
         const int t = key.minor ? (key.tonic + 3) % 12 : (key.tonic + 9) % 12;
         rel = "relative: " + KeyDetector::keyName (t, ! key.minor);
     }
-    drawText (g, rel, { r.getX(), r.getBottom() - 28.0f, r.getWidth(), 16.0f }, EazyColours::textMid, EazyLookAndFeel::font (10.5f));
+    drawText (g, rel, { r.getX(), r.getBottom() - 28.0f, r.getWidth(), 16.0f }, theme().textMid, EazyLookAndFeel::font (10.5f));
 }
 
 void EazyKeysPanel::drawMiniKeyboard (Graphics& g, Rectangle<float> r)
@@ -318,7 +407,7 @@ void EazyKeysPanel::drawMiniKeyboard (Graphics& g, Rectangle<float> r)
         const int pc = whites[i];
         auto k = Rectangle<float> (r.getX() + w * (float) i, r.getY(), w, r.getHeight()).reduced (0.6f, 0.0f);
         const bool tonic = key.valid && pc == key.tonic;
-        g.setColour (tonic ? EazyColours::pink : mask[(size_t) pc] ? Colour (0xffffd3df) : Colours::white);
+        g.setColour (tonic ? theme().pink : mask[(size_t) pc] ? theme().keyScaleWhite : theme().keyWhite);
         g.fillRoundedRectangle (k, 3.0f);
         g.setColour (Colours::black.withAlpha (0.12f));
         g.drawRoundedRectangle (k, 3.0f, 0.8f);
@@ -328,7 +417,7 @@ void EazyKeysPanel::drawMiniKeyboard (Graphics& g, Rectangle<float> r)
         const int pc = blacks[i];
         auto k = Rectangle<float> (w * 0.58f, r.getHeight() * 0.6f).withPosition (r.getX() + w * blackPos[i] - w * 0.29f, r.getY());
         const bool tonic = key.valid && pc == key.tonic;
-        g.setColour (tonic ? EazyColours::pink : mask[(size_t) pc] ? Colour (0xffb8466a) : Colour (0xff26262c));
+        g.setColour (tonic ? theme().pink : mask[(size_t) pc] ? theme().keyScaleBlack : theme().keyBlack);
         g.fillRoundedRectangle (k, 2.5f);
     }
 }
@@ -341,8 +430,8 @@ void EazyKeysPanel::drawAnalysisCard (Graphics& g, Rectangle<float> r)
     const auto memC = memoryKnob.getBounds().toFloat().getCentreX();
     const auto thrC = thresholdKnob.getBounds().toFloat().getCentreX();
 
-    drawText (g, "MEMORY",    { memC - 40.0f, labelY, 80.0f, 14.0f }, EazyColours::textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
-    drawText (g, "THRESHOLD", { thrC - 40.0f, labelY, 80.0f, 14.0f }, EazyColours::textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
+    drawText (g, "MEMORY",    { memC - 40.0f, labelY, 80.0f, 14.0f }, theme().textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
+    drawText (g, "THRESHOLD", { thrC - 40.0f, labelY, 80.0f, 14.0f }, theme().textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
 
     EazyLookAndFeel::drawValueBox (g, { memC - 32.0f, labelY + 18.0f, 64.0f, 22.0f }, memoryKnob.getTextFromValue (memoryKnob.getValue()));
     EazyLookAndFeel::drawValueBox (g, { thrC - 32.0f, labelY + 18.0f, 64.0f, 22.0f }, thresholdKnob.getTextFromValue (thresholdKnob.getValue()));
@@ -352,10 +441,10 @@ void EazyKeysPanel::drawAnalysisCard (Graphics& g, Rectangle<float> r)
     const Rectangle<float> led (r.getRight() - 22.0f, r.getY() + 11.0f, 8.0f, 8.0f);
     if (signal)
     {
-        g.setColour (EazyColours::cyan.withAlpha (0.35f));
+        g.setColour (theme().cyan.withAlpha (0.35f));
         g.fillEllipse (led.expanded (3.0f));
     }
-    g.setColour (signal ? EazyColours::cyan : Colour (0xffbdbdc4));
+    g.setColour (signal ? theme().cyan : theme().ledOff);
     g.fillEllipse (led);
 }
 
@@ -363,7 +452,7 @@ void EazyKeysPanel::drawTempoCard (Graphics& g, Rectangle<float> r)
 {
     EazyLookAndFeel::drawCard (g, r, "TEMPO");
 
-    drawText (g, "DAW", { r.getX(), r.getY() + 82.0f, r.getWidth(), 14.0f }, EazyColours::textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
+    drawText (g, "DAW", { r.getX(), r.getY() + 82.0f, r.getWidth(), 14.0f }, theme().textDark, EazyLookAndFeel::font (10.0f, true, 0.12f));
     EazyLookAndFeel::drawValueBox (g, { r.getCentreX() - 38.0f, r.getY() + 100.0f, 76.0f, 22.0f },
                                    hostBpm > 0.0 ? String (hostBpm, 1) : String ("--"));
 
@@ -373,13 +462,13 @@ void EazyKeysPanel::drawTempoCard (Graphics& g, Rectangle<float> r)
         const double d = tempo.bpm * processor.getTempoMultiplier() - hostBpm;
         diff = std::abs (d) < 0.5 ? String ("in sync") : ((d > 0 ? "+" : "") + String (d, 1) + " vs DAW");
     }
-    drawText (g, diff, { r.getX(), r.getBottom() - 26.0f, r.getWidth(), 14.0f }, EazyColours::textMid, EazyLookAndFeel::font (10.0f));
+    drawText (g, diff, { r.getX(), r.getBottom() - 26.0f, r.getWidth(), 14.0f }, theme().textMid, EazyLookAndFeel::font (10.0f));
 }
 
 void EazyKeysPanel::drawSidePanel (Graphics& g, Rectangle<float> r)
 {
     g.saveState();
-    g.setGradientFill (ColourGradient (EazyColours::sideTop, r.getX(), r.getY(), EazyColours::sideBottom, r.getX(), r.getBottom(), false));
+    g.setGradientFill (ColourGradient (theme().sideTop, r.getX(), r.getY(), theme().sideBottom, r.getX(), r.getBottom(), false));
     g.fillRect (r);
     g.setColour (Colours::black.withAlpha (0.35f));
     g.fillRect (r.withWidth (1.5f));
@@ -391,31 +480,31 @@ void EazyKeysPanel::drawSidePanel (Graphics& g, Rectangle<float> r)
     const float w1 = GlyphArrangement::getStringWidth (thin, "EAZY");
     const float w2 = GlyphArrangement::getStringWidth (bold, "KEYS");
     const float x0 = r.getCentreX() - (w1 + w2) * 0.5f;
-    drawText (g, "EAZY", { x0, 34.0f, w1 + 2.0f, 36.0f }, Colours::white.withAlpha (0.92f), thin, Justification::centredLeft);
-    drawText (g, "KEYS", { x0 + w1, 34.0f, w2 + 2.0f, 36.0f }, Colours::white, bold, Justification::centredLeft);
+    drawText (g, "EAZY", { x0, 34.0f, w1 + 2.0f, 36.0f }, theme().sideText.withAlpha (0.92f), thin, Justification::centredLeft);
+    drawText (g, "KEYS", { x0 + w1, 34.0f, w2 + 2.0f, 36.0f }, theme().sideText, bold, Justification::centredLeft);
     drawText (g, CharPointer_UTF8 ("KEY \xc2\xb7 SCALE \xc2\xb7 TEMPO"), { r.getX(), 70.0f, r.getWidth(), 14.0f },
-              EazyColours::pink, EazyLookAndFeel::font (9.0f, true, 0.2f));
+              theme().pink, EazyLookAndFeel::font (9.0f, true, 0.2f));
 
-    drawText (g, "LISTEN", { r.getX(), 176.0f, r.getWidth(), 14.0f }, Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (10.5f, true, 0.2f));
+    drawText (g, "LISTEN", { r.getX(), 176.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.85f), EazyLookAndFeel::font (10.5f, true, 0.2f));
 
     // Conector vertical
-    g.setColour (Colours::white.withAlpha (0.15f));
+    g.setColour (theme().sideText.withAlpha (0.15f));
     g.drawVerticalLine ((int) r.getCentreX(), 194.0f, 214.0f);
 
-    drawText (g, "TUNING", { r.getX(), 218.0f, r.getWidth(), 14.0f }, Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (10.5f, true, 0.2f));
+    drawText (g, "TUNING", { r.getX(), 218.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.85f), EazyLookAndFeel::font (10.5f, true, 0.2f));
     const double refHz = 440.0 * std::pow (2.0, tuningShown / 1200.0);
     EazyLookAndFeel::drawValueBox (g, { r.getCentreX() - 46.0f, 238.0f, 92.0f, 26.0f },
                                    key.valid || key.progress > 0.0f ? String (refHz, 1) + " Hz" : String ("440.0 Hz"));
     drawText (g, "A4  " + String (tuningShown >= 0 ? "+" : "") + String (tuningShown, 1) + " cents",
-              { r.getX(), 268.0f, r.getWidth(), 14.0f }, Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (10.0f));
+              { r.getX(), 268.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.5f), EazyLookAndFeel::font (10.0f));
 
-    drawText (g, "EAZY AUDIO", { r.getX(), 352.0f, r.getWidth(), 14.0f }, Colours::white.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
-    drawText (g, "v" JucePlugin_VersionString, { r.getX(), 366.0f, r.getWidth(), 12.0f }, Colours::white.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
+    drawText (g, "EAZY AUDIO", { r.getX(), 366.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
+    drawText (g, "v" JucePlugin_VersionString, { r.getX(), 380.0f, r.getWidth(), 12.0f }, theme().sideText.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
 }
 
 //==============================================================================
 EazyKeysEditor::EazyKeysEditor (EazyKeysProcessor& p)
-    : AudioProcessorEditor (p), panel (p)
+    : AudioProcessorEditor (p), panel ((loadThemePreference(), p))
 {
     addAndMakeVisible (panel);
     panel.setSize (EazyKeysPanel::baseWidth, EazyKeysPanel::baseHeight);

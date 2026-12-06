@@ -1,6 +1,7 @@
 // Genera una captura PNG de la interfaz (herramienta de desarrollo).
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "EazyLookAndFeel.h"
 
 int main (int argc, char** argv)
 {
@@ -28,6 +29,7 @@ int main (int argc, char** argv)
     }
 
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+    if (argc > 2) setTheme (juce::String (argv[2]).getIntValue());
     juce::MessageManager::getInstance()->runDispatchLoopUntil (1500);
     auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f);
     juce::File out (argc > 1 ? argv[1] : "snapshot.png");

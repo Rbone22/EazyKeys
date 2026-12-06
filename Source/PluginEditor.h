@@ -4,6 +4,23 @@
 #include "PluginProcessor.h"
 #include "EazyLookAndFeel.h"
 
+/** Cuatro puntos de color para elegir el tema. */
+class ThemeSelector : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    std::function<void()> onChange;
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+
+private:
+    int indexAt (juce::Point<float>) const;
+    juce::Rectangle<float> dot (int index) const;
+    int hover = -1;
+};
+
 /** Contenido de la interfaz a tamaño base (720x400); el editor lo escala. */
 class EazyKeysPanel : public juce::Component, private juce::Timer
 {
@@ -36,6 +53,7 @@ private:
 
     juce::Slider memoryKnob, thresholdKnob;
     juce::ToggleButton listenButton;
+    ThemeSelector themeSelector;
     juce::TextButton resetButton { "RESET" }, halfButton { juce::CharPointer_UTF8 ("\xc3\xb7" "2") }, doubleButton { juce::CharPointer_UTF8 ("\xc3\x97" "2") };
 
     juce::AudioProcessorValueTreeState::SliderAttachment memoryAttachment, thresholdAttachment;

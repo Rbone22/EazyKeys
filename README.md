@@ -31,6 +31,15 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **LISTEN** | Activa / congela el análisis (automatizable). |
 | **TUNING** | Afinación de referencia (A4 en Hz y cents respecto a 440). |
 | **RESET** | Borra el análisis (tonalidad y tempo). |
+| **Temas** (4 puntos de color) | Cambia el diseño: **Blush**, **Midnight**, **Aurora** o **Copper**. Se recuerda para las próximas veces. |
+
+## Temas
+
+| Blush | Midnight |
+|---|---|
+| ![Blush](docs/opciones/1-Blush.png) | ![Midnight](docs/opciones/2-Midnight.png) |
+| **Aurora** | **Copper** |
+| ![Aurora](docs/opciones/3-Aurora.png) | ![Copper](docs/opciones/4-Copper.png) |
 
 La ventana se puede redimensionar (75 % – 200 %) arrastrando la esquina.
 
