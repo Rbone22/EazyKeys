@@ -1,0 +1,120 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+EazyKeysProcessor::EazyKeysProcessor()
+    : AudioProcessor (BusesProperties()
+                          .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "EazyKeys", createLayout())
+{
+    detectParam    = apvts.getRawParameterValue ("listen");
+    memoryParam    = apvts.getRawParameterValue ("memory");
+    thresholdParam = apvts.getRawParameterValue ("threshold");
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout EazyKeysProcessor::createLayout()
+{
+    using namespace juce;
+    AudioProcessorValueTreeState::ParameterLayout layout;
+
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "listen", 1 }, "Listen", true));
+
+    layout.add (std::make_unique<AudioParameterFloat> (
+        ParameterID { "memory", 1 }, "Memory",
+        NormalisableRange<float> (5.0f, 120.0f, 1.0f, 0.5f), 45.0f,
+        AudioParameterFloatAttributes()
+            .withLabel ("s")
+            .withStringFromValueFunction ([] (float v, int) { return v >= 120.0f ? String (CharPointer_UTF8 ("\xe2\x88\x9e")) : String ((int) v) + " s"; })));
+
+    layout.add (std::make_unique<AudioParameterFloat> (
+        ParameterID { "threshold", 1 }, "Threshold",
+        NormalisableRange<float> (-80.0f, -20.0f, 0.5f), -55.0f,
+        AudioParameterFloatAttributes()
+            .withLabel ("dB")
+            .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
+
+    return layout;
+}
+
+bool EazyKeysProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    const auto out = layouts.getMainOutputChannelSet();
+    if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
+        return false;
+    return layouts.getMainInputChannelSet() == out;
+}
+
+void EazyKeysProcessor::prepareToPlay (double sampleRate, int)
+{
+    // Cambiar la frecuencia de muestreo reinicia el buffer de análisis, pero conserva el resultado
+    const auto previous = detector.getResult();
+    detector.prepare (sampleRate);
+    if (previous.valid)
+        detector.restoreResult (previous.tonic, previous.minor, previous.confidence, previous.tuningCents);
+}
+
+void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int numIn = getTotalNumInputChannels();
+    for (int ch = numIn; ch < getTotalNumOutputChannels(); ++ch)
+        buffer.clear (ch, 0, buffer.getNumSamples());
+
+    if (resetRequested.exchange (false))
+        detector.reset();
+
+    // Medidor de entrada (el audio pasa sin modificar)
+    float peak = 0.0f;
+    for (int ch = 0; ch < numIn; ++ch)
+        peak = juce::jmax (peak, buffer.getMagnitude (ch, 0, buffer.getNumSamples()));
+    const float db = juce::Decibels::gainToDecibels (peak, -100.0f);
+    inputLevelDb = juce::jmax (db, inputLevelDb.load() - 1.5f);
+
+    if (detectParam->load() < 0.5f || numIn == 0)
+        return;
+
+    detector.setMemorySeconds (memoryParam->load());
+    detector.setThresholdDb (thresholdParam->load());
+    detector.process (buffer.getArrayOfReadPointers(), numIn, buffer.getNumSamples());
+}
+
+void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    const auto r = detector.getResult();
+    state.setProperty ("hasKey", r.valid, nullptr);
+    state.setProperty ("tonic", r.tonic, nullptr);
+    state.setProperty ("minor", r.minor, nullptr);
+    state.setProperty ("confidence", r.confidence, nullptr);
+    state.setProperty ("tuning", r.tuningCents, nullptr);
+
+    if (auto xml = state.createXml())
+        copyXmlToBinary (*xml, destData);
+}
+
+void EazyKeysProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    auto xml = getXmlFromBinary (data, sizeInBytes);
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType()))
+        return;
+
+    auto state = juce::ValueTree::fromXml (*xml);
+    apvts.replaceState (state);
+
+    if ((bool) state.getProperty ("hasKey", false))
+        detector.restoreResult ((int) state.getProperty ("tonic", 0),
+                                (bool) state.getProperty ("minor", false),
+                                (float) state.getProperty ("confidence", 0.0f),
+                                (float) state.getProperty ("tuning", 0.0f));
+}
+
+juce::AudioProcessorEditor* EazyKeysProcessor::createEditor()
+{
+    return new EazyKeysEditor (*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new EazyKeysProcessor();
+}
