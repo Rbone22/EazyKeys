@@ -19,9 +19,12 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-# Formatos: VST3 siempre; AAX (Pro Tools) si se indica la ruta del AAX SDK de Avid:
+# Formatos: VST3 siempre; AU en macOS; AAX (Pro Tools) si se indica la ruta del AAX SDK de Avid:
 #   cmake ... -DEAZYKEYS_AAX_SDK=/ruta/al/aax-sdk
 set(EAZYKEYS_FORMATS VST3)
+if(APPLE)
+    list(APPEND EAZYKEYS_FORMATS AU)   # Logic Pro, GarageBand
+endif()
 if(EAZYKEYS_AAX_SDK)
     if(EXISTS "${EAZYKEYS_AAX_SDK}/Interfaces/AAX.h")
         juce_set_aax_sdk_path("${EAZYKEYS_AAX_SDK}")
@@ -48,6 +51,7 @@ juce_add_plugin(EazyKeys
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx Analyzer
     AAX_IDENTIFIER com.eazyaudio.eazykeys
+    AU_MAIN_TYPE kAudioUnitType_Effect
     VST3_AUTO_MANIFEST FALSE)
 
 target_sources(EazyKeys PRIVATE

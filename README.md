@@ -4,7 +4,7 @@
 
 ![Eazy Keys](docs/screenshot.png)
 
-Funciona en **FL Studio**, **Cubase** y cualquier DAW compatible con VST3.
+Funciona en **FL Studio**, **Cubase**, **Ableton Live**, **Studio One**, **Reaper**, **Bitwig** (VST3) y en **Logic Pro / GarageBand** (Audio Unit, macOS).
 
 ## Cómo usarlo
 
@@ -78,11 +78,13 @@ Si creas un tag `v1.3.0`, se publica automáticamente una *Release* con todos lo
 ### macOS
 1. Descomprime `EazyKeys-macOS-Installer.zip` y haz doble clic en `EazyKeys-x.y.z-macOS-Installer.pkg`.
 2. Si macOS dice que no puede verificar el desarrollador (el instalador no está firmado por Apple): ciérralo, ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso de *EazyKeys…pkg* y pulsa **Abrir igualmente** (en versiones antiguas: clic derecho sobre el `.pkg` → Abrir).
-3. Continuar → Instalar (pide tu contraseña). El plugin se copia en `/Library/Audio/Plug-Ins/VST3/`.
+3. Continuar → Instalar (pide tu contraseña). El plugin se copia en `/Library/Audio/Plug-Ins/VST3/` (VST3) y `/Library/Audio/Plug-Ins/Components/` (AU).
 
 Después, abre tu DAW y vuelve a buscar plugins:
 - **FL Studio**: *Options → Manage plugins → Find plugins*; cárgalo desde un slot del Mixer.
 - **Cubase**: aparece en *Insert → Analyzer → Eazy Keys* (si no, *Studio → VST Plug-in Manager → Rescan*).
+- **Logic Pro**: se valida solo al abrir Logic; está en *Audio FX → Audio Units → Eazy Audio → Eazy Keys*. Si no aparece: *Logic Pro → Ajustes → Plug-in Manager → Reset & Rescan Selection*.
+- **GarageBand**: *Plug-ins → Audio Units → Eazy Audio → Eazy Keys*.
 
 ### Instalación manual
 Copia `Eazy Keys.vst3` en `C:\Program Files\Common Files\VST3\` (Windows) o `/Library/Audio/Plug-Ins/VST3/` (macOS). En Mac, si se bloquea:

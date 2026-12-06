@@ -74,9 +74,20 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3"
+          codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component"
           if [ -d "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" ]; then
             codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin"
           fi
+
+      - name: Validate Audio Unit with auval (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -a | grep -i "Ezau" || true
+          auval -strict -v aufx Ezky Ezau
 
       - name: Validate with pluginval
         shell: bash
@@ -120,6 +131,9 @@ jobs:
         run: |
           mkdir -p dist
           cp -R "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3" dist/
+          if [ -d "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component" ]; then
+            cp -R "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component" dist/
+          fi
           if [ -d "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" ]; then
             cp -R "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" dist/
           fi

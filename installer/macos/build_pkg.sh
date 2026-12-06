@@ -33,6 +33,13 @@ CHOICES='<choice id="vst3" title="VST3" description="FL Studio, Cubase, Ableton 
 OUTLINE='<line choice="vst3"/>'
 REFS='<pkg-ref id="com.eazyaudio.eazykeys.vst3" version="'"$VERSION"'">vst3.pkg</pkg-ref>'
 
+if [ -d "$ARTEFACTS/AU/Eazy Keys.component" ]; then
+    make_component au "$ARTEFACTS/AU/Eazy Keys.component" "/Library/Audio/Plug-Ins/Components" "com.eazyaudio.eazykeys.au"
+    CHOICES="$CHOICES"'<choice id="au" title="Audio Unit (AU)" description="Logic Pro, GarageBand, MainStage"><pkg-ref id="com.eazyaudio.eazykeys.au"/></choice>'
+    OUTLINE="$OUTLINE"'<line choice="au"/>'
+    REFS="$REFS"'<pkg-ref id="com.eazyaudio.eazykeys.au" version="'"$VERSION"'">au.pkg</pkg-ref>'
+fi
+
 if [ -d "$ARTEFACTS/AAX/Eazy Keys.aaxplugin" ]; then
     make_component aax "$ARTEFACTS/AAX/Eazy Keys.aaxplugin" "/Library/Application Support/Avid/Audio/Plug-Ins" "com.eazyaudio.eazykeys.aax"
     CHOICES="$CHOICES"'<choice id="aax" title="AAX (Pro Tools)" description="Pro Tools"><pkg-ref id="com.eazyaudio.eazykeys.aax"/></choice>'
