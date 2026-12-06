@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.2.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +39,7 @@ juce_add_plugin(EazyKeys
 target_sources(EazyKeys PRIVATE
     Source/KeyDetector.cpp
     Source/TempoDetector.cpp
+    Source/FileAnalyser.cpp
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/EazyLookAndFeel.cpp)
@@ -49,7 +50,8 @@ target_compile_definitions(EazyKeys PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0)
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_USE_MP3AUDIOFORMAT=1)
 
 target_link_libraries(EazyKeys
     PRIVATE
@@ -79,10 +81,10 @@ endif()
 option(EAZYKEYS_BUILD_SNAPSHOT "Build UI snapshot tool" OFF)
 if(EAZYKEYS_BUILD_SNAPSHOT)
     juce_add_console_app(Snapshot PRODUCT_NAME "Snapshot")
-    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/PluginProcessor.cpp
+    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
-    target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.2.0")
+    target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.3.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()

@@ -50,6 +50,12 @@ public:
     static bool keyPrefersFlats (int tonic, bool minor);
     static std::array<int, 7> scaleNotes (int tonic, bool minor);
 
+    /** Número de la rueda Camelot (1-12); la letra es A = menor, B = mayor. */
+    static int camelotNumber (int tonic, bool minor);
+    static juce::String camelot (int tonic, bool minor);
+    /** Códigos compatibles para mezclar: n-1, n+1 (misma letra) y n (otra letra). */
+    static juce::String camelotMatches (int tonic, bool minor);
+
     static constexpr int numKeys = 24;
     // Devuelve la correlación de un cromagrama con las 24 tonalidades (0-11 mayor, 12-23 menor).
     static std::array<float, numKeys> correlate (const std::array<double, 12>& chroma);

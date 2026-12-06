@@ -1,3 +1,4 @@
+#include <cstdio>
 // Genera una captura PNG de la interfaz (herramienta de desarrollo).
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
@@ -26,6 +27,37 @@ int main (int argc, char** argv)
             buf.setSample (0, i, s); buf.setSample (1, i, s);
         }
         proc.processBlock (buf, midi);
+    }
+
+    if (argc > 3 && juce::String (argv[3]) == "file")
+    {
+        const double sr = 44100.0, bpm = 95.0;
+        const int len = (int) (sr * 12.0);
+        juce::AudioBuffer<float> wav (2, len);
+        wav.clear();
+        const double notes[] = { 82.41, 164.81, 196.0, 246.94, 329.63 }; // E menor
+        for (int i = 0; i < len; ++i)
+        {
+            float v = 0;
+            for (auto f : notes) v += 0.08f * (float) std::sin (juce::MathConstants<double>::twoPi * f * i / sr);
+            const double beatLen = sr * 60.0 / bpm, tb = std::fmod ((double) i, beatLen) / sr;
+            v += 0.8f * (float) (std::sin (juce::MathConstants<double>::twoPi * 55.0 * tb) * std::exp (-tb * 25.0));
+            wav.setSample (0, i, v); wav.setSample (1, i, v);
+        }
+        auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("My Beat (E minor 95).wav");
+        f.deleteFile();
+        {
+            juce::WavAudioFormat fmt;
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (f), sr, 2, 24, {}, 0));
+            w->writeFromAudioSampleBuffer (wav, 0, len);
+        }
+        proc.analyseFile (f);
+        while (proc.getFileAnalyser().getState() == FileAnalyser::State::running)
+            juce::Thread::sleep (50);
+        const auto k = proc.getResult();
+        const auto t = proc.getTempoResult();
+        std::printf ("FILE: %s %s  %.2f BPM\n", KeyDetector::keyName (k.tonic, k.minor).toRawUTF8(),
+                     KeyDetector::camelot (k.tonic, k.minor).toRawUTF8(), t.bpm);
     }
 
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());

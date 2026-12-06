@@ -120,16 +120,23 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     thresholdKnob.onValueChange = [this] { repaint(); };
 
     listenButton.setTooltip ("LISTEN: analyse the incoming audio. Turn off to freeze the result.");
-    resetButton.setTooltip ("Clear the analysis (key and tempo) and start again.");
+    resetButton.setTooltip ("Clear the analysis (key and tempo), go back to the live input and start again.");
     halfButton.setTooltip ("Half the detected tempo.");
     doubleButton.setTooltip ("Double the detected tempo.");
     resetButton.getProperties().set ("dark", true);
 
-    resetButton.onClick  = [this] { processor.requestReset(); };
+    resetButton.onClick  = [this] { processor.showLiveInput(); processor.requestReset(); };
     halfButton.onClick   = [this] { processor.multiplyTempo (0.5f); repaint(); };
     doubleButton.onClick = [this] { processor.multiplyTempo (2.0f); repaint(); };
 
     themeSelector.onChange = [this] { repaint(); };
+
+    openButton.setTooltip ("Analyse an audio file (WAV, AIFF, FLAC, MP3, OGG). You can also drag & drop it onto the plugin.");
+    liveButton.setTooltip ("Go back to analysing the live audio of this track.");
+    openButton.onClick = [this] { openFileChooser(); };
+    liveButton.onClick = [this] { processor.showLiveInput(); repaint(); };
+    addAndMakeVisible (openButton);
+    addChildComponent (liveButton);
 
     for (auto* c : std::initializer_list<Component*> { &memoryKnob, &thresholdKnob, &listenButton, &resetButton, &halfButton, &doubleButton, &themeSelector })
         addAndMakeVisible (c);
@@ -156,8 +163,13 @@ void EazyKeysPanel::resized()
     doubleButton.setBounds (Rectangle<float> (tempoC.getRight() - 58.0f, tempoC.getY() + 40.0f, 48.0f, 26.0f).toNearestInt());
 
     listenButton.setBounds (Rectangle<float> (64.0f, 64.0f).withCentre ({ side.getCentreX(), 140.0f }).toNearestInt());
-    themeSelector.setBounds (Rectangle<float> (side.getWidth() - 20.0f, 26.0f).withCentre ({ side.getCentreX(), 306.0f }).toNearestInt());
-    resetButton.setBounds  (Rectangle<float> (80.0f, 26.0f).withCentre ({ side.getCentreX(), 342.0f }).toNearestInt());
+    themeSelector.setBounds (Rectangle<float> (side.getWidth() - 20.0f, 26.0f).withCentre ({ side.getCentreX(), 322.0f }).toNearestInt());
+    resetButton.setBounds  (Rectangle<float> (80.0f, 26.0f).withCentre ({ side.getCentreX(), 364.0f }).toNearestInt());
+
+    auto bar = sourceBar.reduced (4.0f);
+    openButton.setBounds (bar.removeFromRight (66.0f).toNearestInt());
+    bar.removeFromRight (6.0f);
+    liveButton.setBounds (bar.removeFromRight (58.0f).toNearestInt());
 }
 
 void EazyKeysPanel::timerCallback()
@@ -168,6 +180,7 @@ void EazyKeysPanel::timerCallback()
     hostBpm = processor.getHostBpm();
     tuningShown += (key.tuningCents - tuningShown) * 0.15f;
     ++frame;
+    liveButton.setVisible (processor.isShowingFile());
     repaint();
 }
 
@@ -183,6 +196,7 @@ void EazyKeysPanel::paint (Graphics& g)
 {
     drawBody (g);
     drawScreen (g, screen);
+    drawSourceBar (g, sourceBar);
     drawScaleCard (g, scaleC);
     drawAnalysisCard (g, analysisC);
     drawTempoCard (g, tempoC);
@@ -265,6 +279,19 @@ void EazyKeysPanel::drawKeyHalf (Graphics& g, Rectangle<float> r)
     auto header = area.removeFromTop (16.0f);
     drawText (g, "KEY", header, Colours::white.withAlpha (0.55f), EazyLookAndFeel::font (10.5f, true, 0.25f), Justification::centredLeft);
     if (key.valid)
+    {
+        // Código Camelot (p. ej. 8A)
+        const String code = KeyDetector::camelot (key.tonic, key.minor);
+        const auto f = EazyLookAndFeel::font (11.0f, true, 0.05f);
+        const float w = GlyphArrangement::getStringWidth (f, code) + 14.0f;
+        const Rectangle<float> badge (header.getX() + 40.0f, header.getY() - 2.0f, w, header.getHeight() + 4.0f);
+        g.setColour (Colours::white.withAlpha (0.16f));
+        g.fillRoundedRectangle (badge, badge.getHeight() * 0.5f);
+        g.setColour (Colours::white.withAlpha (0.5f));
+        g.drawRoundedRectangle (badge, badge.getHeight() * 0.5f, 1.0f);
+        drawText (g, code, badge, Colours::white, f);
+    }
+    if (key.valid)
         drawText (g, String (roundToInt (key.confidence * 100.0f)) + "% match", header, Colours::white.withAlpha (0.45f),
                   EazyLookAndFeel::font (10.0f), Justification::centredRight);
 
@@ -288,8 +315,15 @@ void EazyKeysPanel::drawKeyHalf (Graphics& g, Rectangle<float> r)
     }
     else
     {
-        drawText (g, listenButton.getToggleState() ? (key.progress > 0.0f ? "listening..." : "play some audio") : "off",
-                  main, Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (22.0f));
+        String msg;
+        if (processor.isShowingFile())
+        {
+            const auto st = processor.getFileAnalyser().getState();
+            msg = st == FileAnalyser::State::running ? "analysing..." : st == FileAnalyser::State::failed ? "can't read file" : "no clear key";
+        }
+        else
+            msg = listenButton.getToggleState() ? (key.progress > 0.0f ? "listening..." : "play some audio") : "off";
+        drawText (g, msg, main, Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (22.0f));
     }
 
     // Cromagrama: 12 columnas con la nota debajo
@@ -344,8 +378,15 @@ void EazyKeysPanel::drawTempoHalf (Graphics& g, Rectangle<float> r)
     }
     else
     {
-        drawText (g, listenButton.getToggleState() ? (tempo.progress > 0.0f ? "counting..." : "play some audio") : "off",
-                  main, Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (22.0f));
+        String msg;
+        if (processor.isShowingFile())
+        {
+            const auto st = processor.getFileAnalyser().getState();
+            msg = st == FileAnalyser::State::running ? "analysing..." : st == FileAnalyser::State::failed ? "can't read file" : "no clear beat";
+        }
+        else
+            msg = listenButton.getToggleState() ? (tempo.progress > 0.0f ? "counting..." : "play some audio") : "off";
+        drawText (g, msg, main, Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (22.0f));
     }
 
     // Línea inferior: progreso o información del DAW
@@ -379,15 +420,17 @@ void EazyKeysPanel::drawScaleCard (Graphics& g, Rectangle<float> r)
     EazyLookAndFeel::drawPill (g, majorR, "MAJOR", key.valid && ! key.minor, theme().pink);
     EazyLookAndFeel::drawPill (g, minorR, "MINOR", key.valid && key.minor, theme().pink);
 
-    drawMiniKeyboard (g, { r.getX() + 14.0f, r.getY() + 76.0f, r.getWidth() - 28.0f, 46.0f });
+    drawMiniKeyboard (g, { r.getX() + 14.0f, r.getY() + 74.0f, r.getWidth() - 28.0f, 42.0f });
 
-    String rel = "relative: --";
+    String rel = "relative: --", mix = "mixes with: --";
     if (key.valid)
     {
         const int t = key.minor ? (key.tonic + 3) % 12 : (key.tonic + 9) % 12;
         rel = "relative: " + KeyDetector::keyName (t, ! key.minor);
+        mix = "mixes with: " + KeyDetector::camelotMatches (key.tonic, key.minor);
     }
-    drawText (g, rel, { r.getX(), r.getBottom() - 28.0f, r.getWidth(), 16.0f }, theme().textMid, EazyLookAndFeel::font (10.5f));
+    drawText (g, rel, { r.getX(), r.getBottom() - 32.0f, r.getWidth(), 14.0f }, theme().textMid, EazyLookAndFeel::font (10.0f));
+    drawText (g, mix, { r.getX(), r.getBottom() - 18.0f, r.getWidth(), 14.0f }, theme().textDark, EazyLookAndFeel::font (10.0f, true));
 }
 
 void EazyKeysPanel::drawMiniKeyboard (Graphics& g, Rectangle<float> r)
@@ -498,8 +541,132 @@ void EazyKeysPanel::drawSidePanel (Graphics& g, Rectangle<float> r)
     drawText (g, "A4  " + String (tuningShown >= 0 ? "+" : "") + String (tuningShown, 1) + " cents",
               { r.getX(), 268.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.5f), EazyLookAndFeel::font (10.0f));
 
-    drawText (g, "EAZY AUDIO", { r.getX(), 366.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
-    drawText (g, "v" JucePlugin_VersionString, { r.getX(), 380.0f, r.getWidth(), 12.0f }, theme().sideText.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
+    drawText (g, "EAZY AUDIO", { r.getX(), 402.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
+    drawText (g, "v" JucePlugin_VersionString, { r.getX(), 416.0f, r.getWidth(), 12.0f }, theme().sideText.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
+}
+
+//==============================================================================
+void EazyKeysPanel::drawSourceBar (Graphics& g, Rectangle<float> r)
+{
+    const float rad = r.getHeight() * 0.5f;
+
+    // Pista hundida
+    g.setColour (theme().cardEdge);
+    g.fillRoundedRectangle (r.translated (0.0f, 1.0f), rad);
+    g.setGradientFill (ColourGradient (theme().bodyBottom.darker (0.12f), 0.0f, r.getY(), theme().bodyTop.darker (0.03f), 0.0f, r.getBottom(), false));
+    g.fillRoundedRectangle (r, rad);
+    g.setColour (Colours::black.withAlpha (0.12f));
+    g.drawRoundedRectangle (r.reduced (0.5f), rad, 1.0f);
+
+    const auto& fa = processor.getFileAnalyser();
+    const bool fileMode = processor.isShowingFile();
+    const auto st = fa.getState();
+
+    auto textArea = r.withTrimmedLeft (14.0f).withTrimmedRight (liveButton.isVisible() ? 140.0f : 80.0f);
+
+    if (fileMode && st == FileAnalyser::State::running)
+    {
+        auto fill = r.reduced (3.0f);
+        fill.setWidth (jmax (fill.getHeight(), fill.getWidth() * fa.getProgress()));
+        g.setColour (theme().pink.withAlpha (0.25f));
+        g.fillRoundedRectangle (fill, fill.getHeight() * 0.5f);
+    }
+
+    // Punto de estado
+    const auto dotC = fileMode ? theme().pink : theme().cyan;
+    auto dot = textArea.removeFromLeft (10.0f).withSizeKeepingCentre (8.0f, 8.0f);
+    g.setColour (dotC.withAlpha (0.3f));
+    g.fillEllipse (dot.expanded (3.0f));
+    g.setColour (dotC);
+    g.fillEllipse (dot);
+    textArea.removeFromLeft (8.0f);
+
+    String label, detail;
+    if (! fileMode)
+    {
+        label = "LIVE INPUT";
+        detail = "drop an audio file here to analyse it";
+    }
+    else
+    {
+        const String name = fa.getFileName();
+        if (st == FileAnalyser::State::running)
+        {
+            label = "ANALYSING";
+            detail = name + "  " + String (roundToInt (fa.getProgress() * 100.0f)) + "%";
+        }
+        else if (st == FileAnalyser::State::failed)
+        {
+            label = "ERROR";
+            detail = "can't read " + name;
+        }
+        else
+        {
+            const int secs = roundToInt (fa.getDurationSeconds());
+            label = "FILE";
+            detail = name + "   " + String (secs / 60) + ":" + String (secs % 60).paddedLeft ('0', 2);
+        }
+    }
+
+    const auto bold = EazyLookAndFeel::font (10.5f, true, 0.15f);
+    const float lw = GlyphArrangement::getStringWidth (bold, label) + 10.0f;
+    drawText (g, label, textArea.removeFromLeft (lw), theme().textDark, bold, Justification::centredLeft);
+    drawText (g, detail, textArea, theme().textMid, EazyLookAndFeel::font (11.0f), Justification::centredLeft);
+}
+
+void EazyKeysPanel::paintOverChildren (Graphics& g)
+{
+    if (! dragging)
+        return;
+
+    auto r = getLocalBounds().toFloat();
+    g.setColour (Colours::black.withAlpha (0.55f));
+    g.fillRect (r);
+
+    auto zone = r.reduced (40.0f);
+    Path border;
+    border.addRoundedRectangle (zone, 18.0f);
+    const float dashes[] = { 10.0f, 7.0f };
+    Path dashed;
+    PathStrokeType (2.5f).createDashedStroke (dashed, border, dashes, 2);
+    g.setColour (theme().pink);
+    g.fillPath (dashed);
+
+    drawText (g, "DROP TO ANALYSE", zone.withTrimmedBottom (30.0f), Colours::white, EazyLookAndFeel::font (28.0f, true, 0.15f));
+    drawText (g, CharPointer_UTF8 ("key  \xc2\xb7  scale  \xc2\xb7  BPM  \xc2\xb7  tuning"), zone.withTrimmedTop (40.0f), Colours::white.withAlpha (0.7f), EazyLookAndFeel::font (13.0f));
+}
+
+bool EazyKeysPanel::isInterestedInFileDrag (const StringArray& files)
+{
+    for (auto& f : files)
+        if (FileAnalyser::isSupportedFile (f))
+            return true;
+    return false;
+}
+
+void EazyKeysPanel::filesDropped (const StringArray& files, int, int)
+{
+    dragging = false;
+    for (auto& f : files)
+        if (FileAnalyser::isSupportedFile (f))
+        {
+            processor.analyseFile (File (f));
+            break;
+        }
+    repaint();
+}
+
+void EazyKeysPanel::openFileChooser()
+{
+    chooser = std::make_unique<FileChooser> ("Choose an audio file to analyse", File(),
+                                             "*.wav;*.wave;*.aif;*.aiff;*.flac;*.mp3;*.ogg;*.m4a;*.aac;*.caf");
+    chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
+                          [this] (const FileChooser& fc)
+                          {
+                              const auto file = fc.getResult();
+                              if (file.existsAsFile())
+                                  processor.analyseFile (file);
+                          });
 }
 
 //==============================================================================

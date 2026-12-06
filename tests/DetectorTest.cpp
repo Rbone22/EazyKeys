@@ -57,8 +57,27 @@ static KeyDetector::Result run (int tonic, bool minor, double cents, double sr, 
     return d.getResult();
 }
 
+static bool camelotOk()
+{
+    // Tabla de referencia de la rueda Camelot
+    struct { int tonic; bool minor; const char* code; } ref[] = {
+        { 9, true, "8A" }, { 0, false, "8B" }, { 4, true, "9A" }, { 7, false, "9B" }, { 11, false, "1B" },
+        { 8, true, "1A" }, { 5, false, "7B" }, { 2, true, "7A" }, { 0, true, "5A" }, { 1, true, "12A" }, { 3, false, "5B" } };
+    bool ok = true;
+    for (auto& r : ref)
+        if (KeyDetector::camelot (r.tonic, r.minor) != r.code)
+        {
+            std::printf ("Camelot FAIL %s -> %s (expected %s)\n", KeyDetector::keyName (r.tonic, r.minor).toRawUTF8(),
+                         KeyDetector::camelot (r.tonic, r.minor).toRawUTF8(), r.code);
+            ok = false;
+        }
+    std::printf ("Camelot: %s\n", ok ? "ok" : "FAIL");
+    return ok;
+}
+
 int main()
 {
+    const bool camelot = camelotOk();
     int ok = 0, total = 0, tuneOk = 0;
     const double rates[] = { 44100.0, 48000.0, 96000.0 };
     const double tunings[] = { 0.0, -15.0, 20.0 };
@@ -80,5 +99,5 @@ int main()
                                  KeyDetector::keyName (tonic, m == 1).toRawUTF8(), tunings[t], sr, r.confidence, r.tuningCents);
             }
     std::printf ("\nKey: %d/%d   Tuning: %d/%d\n", ok, total, tuneOk, total);
-    return (ok * 100 >= total * 95 && tuneOk == total) ? 0 : 1;
+    return (camelot && ok * 100 >= total * 95 && tuneOk == total) ? 0 : 1;
 }

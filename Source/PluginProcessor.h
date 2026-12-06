@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "KeyDetector.h"
 #include "TempoDetector.h"
+#include "FileAnalyser.h"
 
 class EazyKeysProcessor : public juce::AudioProcessor
 {
@@ -37,17 +38,25 @@ public:
     /** Borra el análisis acumulado (lo ejecuta el hilo de audio en el siguiente bloque). */
     void requestReset() noexcept { resetRequested = true; }
 
-    KeyDetector::Result getResult() const noexcept { return detector.getResult(); }
-    TempoDetector::Result getTempoResult() const noexcept { return tempo.getResult(); }
+    /** Resultado que se muestra: el del archivo analizado o el del audio en vivo. */
+    KeyDetector::Result getResult() const;
+    TempoDetector::Result getTempoResult() const;
+
+    // Análisis de archivos (arrastrar y soltar / abrir)
+    void analyseFile (const juce::File& file);
+    void showLiveInput();
+    bool isShowingFile() const noexcept { return showFile.load(); }
+    const FileAnalyser& getFileAnalyser() const noexcept { return fileAnalyser; }
 
     /** Tempo del DAW (o <= 0 si el host no lo informa). */
     double getHostBpm() const noexcept { return hostBpm.load(); }
 
     /** Corrección manual del tempo detectado (x0.5 / x2). */
-    float getTempoMultiplier() const noexcept { return tempoMultiplier.load(); }
+    float getTempoMultiplier() const noexcept { return (showFile ? fileTempoMultiplier : tempoMultiplier).load(); }
     void multiplyTempo (float factor) noexcept
     {
-        tempoMultiplier = juce::jlimit (0.25f, 4.0f, tempoMultiplier.load() * factor);
+        auto& m = showFile ? fileTempoMultiplier : tempoMultiplier;
+        m = juce::jlimit (0.25f, 4.0f, m.load() * factor);
     }
     float getInputLevelDb() const noexcept { return inputLevelDb.load(); }
 
@@ -58,7 +67,9 @@ private:
     KeyDetector detector;
     TempoDetector tempo;
     std::atomic<double> hostBpm { 0.0 };
-    std::atomic<float> tempoMultiplier { 1.0f };
+    std::atomic<float> tempoMultiplier { 1.0f }, fileTempoMultiplier { 1.0f };
+    FileAnalyser fileAnalyser;
+    std::atomic<bool> showFile { false };
     std::atomic<bool> resetRequested { false };
     std::atomic<float> inputLevelDb { -100.0f };
 

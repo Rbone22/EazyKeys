@@ -113,6 +113,26 @@ void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("bpmConfidence", t.confidence, nullptr);
     state.setProperty ("bpmMultiplier", tempoMultiplier.load(), nullptr);
 
+    // Resultado del archivo analizado (si se está mostrando)
+    const bool fileShown = showFile && fileAnalyser.getState() == FileAnalyser::State::done;
+    state.setProperty ("showFile", fileShown, nullptr);
+    if (fileShown)
+    {
+        const auto fk = fileAnalyser.getKey();
+        const auto ft = fileAnalyser.getTempo();
+        state.setProperty ("fileName", fileAnalyser.getFileName(), nullptr);
+        state.setProperty ("fileSeconds", fileAnalyser.getDurationSeconds(), nullptr);
+        state.setProperty ("fileHasKey", fk.valid, nullptr);
+        state.setProperty ("fileTonic", fk.tonic, nullptr);
+        state.setProperty ("fileMinor", fk.minor, nullptr);
+        state.setProperty ("fileKeyConfidence", fk.confidence, nullptr);
+        state.setProperty ("fileTuning", fk.tuningCents, nullptr);
+        state.setProperty ("fileHasBpm", ft.valid, nullptr);
+        state.setProperty ("fileBpm", ft.bpm, nullptr);
+        state.setProperty ("fileBpmConfidence", ft.confidence, nullptr);
+        state.setProperty ("fileBpmMultiplier", fileTempoMultiplier.load(), nullptr);
+    }
+
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -136,6 +156,64 @@ void EazyKeysProcessor::setStateInformation (const void* data, int sizeInBytes)
         tempo.restoreResult ((float) state.getProperty ("bpm", 0.0f), (float) state.getProperty ("bpmConfidence", 0.0f));
 
     tempoMultiplier = juce::jlimit (0.25f, 4.0f, (float) state.getProperty ("bpmMultiplier", 1.0f));
+
+    if ((bool) state.getProperty ("showFile", false))
+    {
+        KeyDetector::Result fk;
+        fk.valid = (bool) state.getProperty ("fileHasKey", false);
+        fk.tonic = (int) state.getProperty ("fileTonic", 0);
+        fk.minor = (bool) state.getProperty ("fileMinor", false);
+        fk.confidence = (float) state.getProperty ("fileKeyConfidence", 0.0f);
+        fk.tuningCents = (float) state.getProperty ("fileTuning", 0.0f);
+        fk.progress = 1.0f;
+
+        TempoDetector::Result ft;
+        ft.valid = (bool) state.getProperty ("fileHasBpm", false);
+        ft.bpm = (float) state.getProperty ("fileBpm", 0.0f);
+        ft.confidence = (float) state.getProperty ("fileBpmConfidence", 0.0f);
+        ft.progress = 1.0f;
+
+        fileAnalyser.restore (state.getProperty ("fileName", "").toString(), (double) state.getProperty ("fileSeconds", 0.0), fk, ft);
+        fileTempoMultiplier = juce::jlimit (0.25f, 4.0f, (float) state.getProperty ("fileBpmMultiplier", 1.0f));
+        showFile = true;
+    }
+}
+
+KeyDetector::Result EazyKeysProcessor::getResult() const
+{
+    if (showFile)
+    {
+        KeyDetector::Result r = fileAnalyser.getKey();
+        if (fileAnalyser.getState() == FileAnalyser::State::running)
+            r.progress = fileAnalyser.getProgress();
+        return r;
+    }
+    return detector.getResult();
+}
+
+TempoDetector::Result EazyKeysProcessor::getTempoResult() const
+{
+    if (showFile)
+    {
+        TempoDetector::Result r = fileAnalyser.getTempo();
+        if (fileAnalyser.getState() == FileAnalyser::State::running)
+            r.progress = fileAnalyser.getProgress();
+        return r;
+    }
+    return tempo.getResult();
+}
+
+void EazyKeysProcessor::analyseFile (const juce::File& file)
+{
+    fileTempoMultiplier = 1.0f;
+    fileAnalyser.analyse (file);
+    showFile = true;
+}
+
+void EazyKeysProcessor::showLiveInput()
+{
+    showFile = false;
+    fileAnalyser.clear();
 }
 
 juce::AudioProcessorEditor* EazyKeysProcessor::createEditor()

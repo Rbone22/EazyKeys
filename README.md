@@ -1,6 +1,6 @@
 # Eazy Keys
 
-**Eazy Keys** es un plugin VST3 (Windows / macOS) que escucha el audio de una pista y detecta en tiempo real su **tonalidad** (Key), **escala** (Mayor / Menor), **tempo** (BPM) y **afinación de referencia** (A4 en Hz), igual que hace un detector de tonalidad tipo *Auto-Key*. El audio pasa sin modificarse (latencia cero).
+**Eazy Keys** es un plugin VST3 (Windows / macOS) que escucha el audio de una pista y detecta en tiempo real su **tonalidad** (Key), **escala** (Mayor / Menor), **tempo** (BPM), **código Camelot** y **afinación de referencia** (A4 en Hz), igual que hace un detector de tonalidad tipo *Auto-Key*. El audio pasa sin modificarse (latencia cero).
 
 ![Eazy Keys](docs/screenshot.png)
 
@@ -14,7 +14,8 @@ Funciona en **FL Studio**, **Cubase** y cualquier DAW compatible con VST3.
 4. Cuanto más tiempo escuche, más estable y fiable es el resultado (porcentaje **match**).
 5. Si el BPM sale al doble o a la mitad (p. ej. 87 en vez de 174), corrígelo con **÷2 / ×2**.
 6. Copia la tonalidad, la escala, el BPM y el valor de A4 en tu afinador / Auto-Tune / proyecto.
-7. Apaga **LISTEN** para congelar el resultado. **RESET** borra el análisis y empieza de cero.
+7. **¿Quieres analizar un archivo?** Arrastra un WAV, AIFF, FLAC, MP3 u OGG encima del plugin (o pulsa **OPEN**). Se analiza entero en segundo plano sin reproducirlo; los loops cortos también funcionan. Pulsa **LIVE** para volver a escuchar la pista.
+8. Apaga **LISTEN** para congelar el resultado. **RESET** borra el análisis y empieza de cero.
 
 El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue ahí.
 
@@ -24,7 +25,9 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 |---|---|
 | **Pantalla – KEY** | Tónica y modo detectados (p. ej. *A minor*), % de coincidencia y la energía de las 12 notas (tónica en rosa, notas de la escala en blanco). |
 | **Pantalla – TEMPO** | BPM detectado con un decimal, valor redondeado y % de coincidencia. |
-| **SCALE** | Mayor / Menor, teclado con las notas de la escala y su relativa. |
+| **Camelot** (insignia junto a KEY) | Código de la rueda Camelot (p. ej. **8A** = A minor, **8B** = C major). |
+| **Barra de origen** | **LIVE INPUT** (escuchando la pista) o **FILE** (archivo analizado). **OPEN** abre un archivo, **LIVE** vuelve al audio en vivo. También puedes arrastrar el archivo sobre el plugin. |
+| **SCALE** | Mayor / Menor, teclado con las notas de la escala, su relativa y las tonalidades Camelot que mezclan bien (**mixes with**). |
 | **MEMORY** | Segundos de audio que se tienen en cuenta (5 s – ∞). Corto: sigue cambios. Largo/∞: resultado más estable. |
 | **THRESHOLD** | Nivel mínimo de señal para analizar. El LED azul se enciende cuando la entrada lo supera. |
 | **TEMPO ÷2 / ×2** | Corrige el BPM a la mitad o al doble. **DAW** muestra el tempo del proyecto y la diferencia. |
@@ -32,6 +35,10 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **TUNING** | Afinación de referencia (A4 en Hz y cents respecto a 440). |
 | **RESET** | Borra el análisis (tonalidad y tempo). |
 | **Temas** (4 puntos de color) | Cambia el diseño: **Blush**, **Midnight**, **Aurora** o **Copper**. Se recuerda para las próximas veces. |
+
+## Análisis de archivos
+
+![Análisis de un archivo](docs/file-analysis.png)
 
 ## Temas
 

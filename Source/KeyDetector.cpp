@@ -300,3 +300,23 @@ std::array<int, 7> KeyDetector::scaleNotes (int tonic, bool minor)
         notes[(size_t) i] = (tonic + (minor ? minorSteps[i] : majorSteps[i])) % 12;
     return notes;
 }
+
+int KeyDetector::camelotNumber (int tonic, bool minor)
+{
+    // Mayores: C = 8B, G = 9B, D = 10B... (círculo de quintas). Menores: igual que su relativa mayor.
+    const int major = minor ? (tonic + 3) % 12 : ((tonic % 12) + 12) % 12;
+    return ((major * 7) % 12 + 7) % 12 + 1;
+}
+
+juce::String KeyDetector::camelot (int tonic, bool minor)
+{
+    return juce::String (camelotNumber (tonic, minor)) + (minor ? "A" : "B");
+}
+
+juce::String KeyDetector::camelotMatches (int tonic, bool minor)
+{
+    const int n = camelotNumber (tonic, minor);
+    const juce::String letter = minor ? "A" : "B", other = minor ? "B" : "A";
+    const int prev = n == 1 ? 12 : n - 1, next = n == 12 ? 1 : n + 1;
+    return juce::String (prev) + letter + "  " + juce::String (next) + letter + "  " + juce::String (n) + other;
+}
