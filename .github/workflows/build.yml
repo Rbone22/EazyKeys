@@ -38,14 +38,12 @@ jobs:
         shell: bash
         run: cmake --build build --config Release --parallel 4
 
-      - name: Test key detector
+      - name: Test key & tempo detectors
         shell: bash
         run: |
-          if [ "$RUNNER_OS" == "Windows" ]; then
-            ./build/DetectorTest_artefacts/Release/DetectorTest.exe
-          else
-            ./build/DetectorTest_artefacts/Release/DetectorTest
-          fi
+          EXT=""; [ "$RUNNER_OS" == "Windows" ] && EXT=".exe"
+          ./build/DetectorTest_artefacts/Release/DetectorTest$EXT
+          ./build/TempoTest_artefacts/Release/TempoTest$EXT
 
       - name: Ad-hoc code sign (macOS)
         if: runner.os == 'macOS'

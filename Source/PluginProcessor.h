@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "KeyDetector.h"
+#include "TempoDetector.h"
 
 class EazyKeysProcessor : public juce::AudioProcessor
 {
@@ -37,6 +38,17 @@ public:
     void requestReset() noexcept { resetRequested = true; }
 
     KeyDetector::Result getResult() const noexcept { return detector.getResult(); }
+    TempoDetector::Result getTempoResult() const noexcept { return tempo.getResult(); }
+
+    /** Tempo del DAW (o <= 0 si el host no lo informa). */
+    double getHostBpm() const noexcept { return hostBpm.load(); }
+
+    /** Corrección manual del tempo detectado (x0.5 / x2). */
+    float getTempoMultiplier() const noexcept { return tempoMultiplier.load(); }
+    void multiplyTempo (float factor) noexcept
+    {
+        tempoMultiplier = juce::jlimit (0.25f, 4.0f, tempoMultiplier.load() * factor);
+    }
     float getInputLevelDb() const noexcept { return inputLevelDb.load(); }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -44,6 +56,9 @@ public:
 
 private:
     KeyDetector detector;
+    TempoDetector tempo;
+    std::atomic<double> hostBpm { 0.0 };
+    std::atomic<float> tempoMultiplier { 1.0f };
     std::atomic<bool> resetRequested { false };
     std::atomic<float> inputLevelDb { -100.0f };
 

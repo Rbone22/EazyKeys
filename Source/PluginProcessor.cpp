@@ -51,6 +51,11 @@ void EazyKeysProcessor::prepareToPlay (double sampleRate, int)
     detector.prepare (sampleRate);
     if (previous.valid)
         detector.restoreResult (previous.tonic, previous.minor, previous.confidence, previous.tuningCents);
+
+    const auto previousTempo = tempo.getResult();
+    tempo.prepare (sampleRate);
+    if (previousTempo.valid)
+        tempo.restoreResult (previousTempo.bpm, previousTempo.confidence);
 }
 
 void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -62,7 +67,16 @@ void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         buffer.clear (ch, 0, buffer.getNumSamples());
 
     if (resetRequested.exchange (false))
+    {
         detector.reset();
+        tempo.reset();
+        tempoMultiplier = 1.0f;
+    }
+
+    if (auto* ph = getPlayHead())
+        if (auto position = ph->getPosition())
+            if (auto bpm = position->getBpm())
+                hostBpm = *bpm;
 
     // Medidor de entrada (el audio pasa sin modificar)
     float peak = 0.0f;
@@ -77,6 +91,10 @@ void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     detector.setMemorySeconds (memoryParam->load());
     detector.setThresholdDb (thresholdParam->load());
     detector.process (buffer.getArrayOfReadPointers(), numIn, buffer.getNumSamples());
+
+    tempo.setMemorySeconds (memoryParam->load());
+    tempo.setThresholdDb (thresholdParam->load());
+    tempo.process (buffer.getArrayOfReadPointers(), numIn, buffer.getNumSamples());
 }
 
 void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
@@ -88,6 +106,12 @@ void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("minor", r.minor, nullptr);
     state.setProperty ("confidence", r.confidence, nullptr);
     state.setProperty ("tuning", r.tuningCents, nullptr);
+
+    const auto t = tempo.getResult();
+    state.setProperty ("hasBpm", t.valid, nullptr);
+    state.setProperty ("bpm", t.bpm, nullptr);
+    state.setProperty ("bpmConfidence", t.confidence, nullptr);
+    state.setProperty ("bpmMultiplier", tempoMultiplier.load(), nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
@@ -107,6 +131,11 @@ void EazyKeysProcessor::setStateInformation (const void* data, int sizeInBytes)
                                 (bool) state.getProperty ("minor", false),
                                 (float) state.getProperty ("confidence", 0.0f),
                                 (float) state.getProperty ("tuning", 0.0f));
+
+    if ((bool) state.getProperty ("hasBpm", false))
+        tempo.restoreResult ((float) state.getProperty ("bpm", 0.0f), (float) state.getProperty ("bpmConfidence", 0.0f));
+
+    tempoMultiplier = juce::jlimit (0.25f, 4.0f, (float) state.getProperty ("bpmMultiplier", 1.0f));
 }
 
 juce::AudioProcessorEditor* EazyKeysProcessor::createEditor()

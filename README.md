@@ -1,6 +1,6 @@
 # Eazy Keys
 
-**Eazy Keys** es un plugin VST3 (Windows / macOS) que escucha el audio de una pista y detecta en tiempo real su **tonalidad** (Key), **escala** (Mayor / Menor) y **afinación de referencia** (A4 en Hz), igual que hace un detector de tonalidad tipo *Auto-Key*. El audio pasa sin modificarse (latencia cero).
+**Eazy Keys** es un plugin VST3 (Windows / macOS) que escucha el audio de una pista y detecta en tiempo real su **tonalidad** (Key), **escala** (Mayor / Menor), **tempo** (BPM) y **afinación de referencia** (A4 en Hz), igual que hace un detector de tonalidad tipo *Auto-Key*. El audio pasa sin modificarse (latencia cero).
 
 ![Eazy Keys](docs/screenshot.png)
 
@@ -10,10 +10,11 @@ Funciona en **FL Studio**, **Cubase** y cualquier DAW compatible con VST3.
 
 1. Inserta **Eazy Keys** en la pista que quieras analizar (voz, instrumental, beat completo o el bus master).
 2. Asegúrate de que **LISTEN** está encendido (interruptor rosa).
-3. Dale a *Play*. Tras ~2 segundos de audio aparece la tonalidad en la rueda **KEY**.
-4. Cuanto más tiempo escuche, más estable y fiable es el resultado (medidor **CONFIDENCE**).
-5. Copia la tonalidad, la escala y el valor de A4 en tu afinador / Auto-Tune / sintes.
-6. Apaga **LISTEN** para congelar el resultado. **RESET** borra el análisis y empieza de cero.
+3. Dale a *Play*. Tras ~2 segundos aparece la tonalidad y tras ~6 segundos el BPM en la pantalla.
+4. Cuanto más tiempo escuche, más estable y fiable es el resultado (porcentaje **match**).
+5. Si el BPM sale al doble o a la mitad (p. ej. 87 en vez de 174), corrígelo con **÷2 / ×2**.
+6. Copia la tonalidad, la escala, el BPM y el valor de A4 en tu afinador / Auto-Tune / proyecto.
+7. Apaga **LISTEN** para congelar el resultado. **RESET** borra el análisis y empieza de cero.
 
 El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue ahí.
 
@@ -21,21 +22,23 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 
 | Control | Función |
 |---|---|
-| **KEY** (rueda central) | Tónica detectada; las notas de la escala se iluminan en verde y la tónica en rosa. |
-| **SCALE** | Mayor o Menor (natural). Debajo, la afinación de referencia (A4 = xxx Hz). |
-| **MEMORY** | Segundos de audio que se tienen en cuenta (5 s – ∞). Corto: sigue cambios de tonalidad. Largo/∞: resultado más estable para toda la canción. |
-| **THRESHOLD** | Nivel mínimo de señal para analizar (ignora silencios, colas de reverb y ruido). El medidor **IN** muestra la señal de entrada y la marca rosa el umbral. |
-| **CHROMA** | Energía de cada una de las 12 notas en el audio analizado. |
-| **CONFIDENCE** | Fiabilidad del resultado. |
-| **TUNING** | Desviación de la afinación en cents respecto a A=440 Hz. |
+| **Pantalla – KEY** | Tónica y modo detectados (p. ej. *A minor*), % de coincidencia y la energía de las 12 notas (tónica en rosa, notas de la escala en blanco). |
+| **Pantalla – TEMPO** | BPM detectado con un decimal, valor redondeado y % de coincidencia. |
+| **SCALE** | Mayor / Menor, teclado con las notas de la escala y su relativa. |
+| **MEMORY** | Segundos de audio que se tienen en cuenta (5 s – ∞). Corto: sigue cambios. Largo/∞: resultado más estable. |
+| **THRESHOLD** | Nivel mínimo de señal para analizar. El LED azul se enciende cuando la entrada lo supera. |
+| **TEMPO ÷2 / ×2** | Corrige el BPM a la mitad o al doble. **DAW** muestra el tempo del proyecto y la diferencia. |
 | **LISTEN** | Activa / congela el análisis (automatizable). |
-| **RESET** | Borra el análisis. |
-| Teclado | Notas de la escala detectada y su relativa mayor/menor. |
+| **TUNING** | Afinación de referencia (A4 en Hz y cents respecto a 440). |
+| **RESET** | Borra el análisis (tonalidad y tempo). |
 
 La ventana se puede redimensionar (75 % – 200 %) arrastrando la esquina.
 
 ## Cómo funciona
 
+**Tempo:** STFT corta (~172 fotogramas/s) → flujo espectral logarítmico (función de ataques) → autocorrelación incremental con memoria (hasta 8 s) → peine de periodos T…8T + subdivisión a medio pulso, evaluado cada 0.05 BPM entre 50 y 220 → prior de tempo centrado en 120 BPM → interpolación sub-paso.
+
+**Tonalidad:**
 FFT con ventana Hann (≈5 Hz de resolución) → picos espectrales con interpolación parabólica → estimación de afinación (media circular de la desviación en cents) → cromagrama de 12 notas corregido por la afinación → acumulación con memoria exponencial → correlación con los perfiles tonales de Krumhansl‑Kessler para las 24 tonalidades, con histéresis para evitar saltos. Todo el análisis corre en el hilo de audio sin reservas de memoria; la interfaz solo lee resultados atómicos.
 
 ## Descargar
@@ -74,10 +77,11 @@ cmake --build build --config Release
 ```
 El plugin queda en `build/EazyKeys_artefacts/Release/VST3/`.
 
-Prueba del detector (24 tonalidades × 3 afinaciones × 3 frecuencias de muestreo):
+Pruebas de los detectores (24 tonalidades × 3 afinaciones; 14 tempos × 3 estilos de batería):
 ```bash
 cmake -S . -B build -DEAZYKEYS_BUILD_TESTS=ON && cmake --build build --config Release
 ./build/DetectorTest_artefacts/Release/DetectorTest
+./build/TempoTest_artefacts/Release/TempoTest
 ```
 
 ## Licencia

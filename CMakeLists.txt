@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.0.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,6 +38,7 @@ juce_add_plugin(EazyKeys
 
 target_sources(EazyKeys PRIVATE
     Source/KeyDetector.cpp
+    Source/TempoDetector.cpp
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/EazyLookAndFeel.cpp)
@@ -67,15 +68,21 @@ if(EAZYKEYS_BUILD_TESTS)
     target_include_directories(DetectorTest PRIVATE Source)
     target_compile_definitions(DetectorTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(DetectorTest PRIVATE juce::juce_dsp juce::juce_recommended_config_flags)
+
+    juce_add_console_app(TempoTest PRODUCT_NAME "TempoTest")
+    target_sources(TempoTest PRIVATE tests/TempoTest.cpp Source/TempoDetector.cpp)
+    target_include_directories(TempoTest PRIVATE Source)
+    target_compile_definitions(TempoTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(TempoTest PRIVATE juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
 
 option(EAZYKEYS_BUILD_SNAPSHOT "Build UI snapshot tool" OFF)
 if(EAZYKEYS_BUILD_SNAPSHOT)
     juce_add_console_app(Snapshot PRODUCT_NAME "Snapshot")
-    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/PluginProcessor.cpp
+    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.0.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.1.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
