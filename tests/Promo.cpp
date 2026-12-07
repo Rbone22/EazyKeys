@@ -1,0 +1,86 @@
+// Genera los fotogramas de un video promocional de la interfaz (herramienta de desarrollo).
+// Uso: Promo <carpeta> [tema] [segundos] [fps]
+#include <cstdio>
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "EazyLookAndFeel.h"
+
+namespace
+{
+    constexpr double sr = 48000.0, bpm = 128.0;
+
+    // La menor: Am - Dm - E - Am (dos compases cada acorde)
+    const double chords[4][4] = {
+        { 110.00, 220.00, 261.63, 329.63 },
+        { 146.83, 293.66, 349.23, 440.00 },
+        { 164.81, 329.63, 415.30, 493.88 },
+        { 110.00, 220.00, 261.63, 329.63 },
+    };
+
+    float sampleAt (long n)
+    {
+        const double t = n / sr;
+        const double beatLen = 60.0 / bpm;
+        const int chord = (int) (t / (beatLen * 8.0)) % 4;
+        float s = 0;
+        for (auto f : chords[chord])
+            for (int h = 1; h <= 3; ++h)
+                s += (0.09f / h) * (float) std::sin (juce::MathConstants<double>::twoPi * f * h * t);
+
+        const double tb = std::fmod (t, beatLen);
+        s += 0.8f * (float) (std::sin (juce::MathConstants<double>::twoPi * 55.0 * tb) * std::exp (-tb * 25.0));
+        const double th = std::fmod (t + beatLen * 0.5, beatLen);
+        s += 0.05f * (float) ((juce::Random::getSystemRandom().nextFloat() * 2.0 - 1.0) * std::exp (-th * 60.0));
+        return s * 0.8f;
+    }
+}
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI init;
+    const juce::File dir (juce::String (argc > 1 ? argv[1] : "frames"));
+    const int themeIndex = argc > 2 ? juce::String (argv[2]).getIntValue() : 1;
+    const double seconds = argc > 3 ? juce::String (argv[3]).getDoubleValue() : 12.0;
+    const int fps = argc > 4 ? juce::String (argv[4]).getIntValue() : 30;
+    dir.createDirectory();
+
+    EazyKeysProcessor proc;
+    proc.prepareToPlay (sr, 512);
+    std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+    setTheme (themeIndex);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (300);
+
+    juce::AudioBuffer<float> buf (2, 512);
+    juce::MidiBuffer midi;
+    long n = 0;
+    const int frames = (int) (seconds * fps);
+    const double silence = 0.6; // empieza vacío y "escucha"
+
+    for (int f = 0; f < frames; ++f)
+    {
+        const long target = (long) ((f + 1) * sr / fps);
+        while (n < target)
+        {
+            const int len = (int) std::min<long> (512, target - n);
+            buf.setSize (2, len, false, false, true);
+            for (int i = 0; i < len; ++i)
+            {
+                const long k = n + i;
+                const float v = k < silence * sr ? 0.0f : sampleAt (k - (long) (silence * sr));
+                buf.setSample (0, i, v);
+                buf.setSample (1, i, v);
+            }
+            proc.processBlock (buf, midi);
+            n += len;
+        }
+
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (1000 / fps);
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f);
+        auto out = dir.getChildFile (juce::String::formatted ("f%04d.png", f));
+        out.deleteFile();
+        juce::FileOutputStream os (out);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+    }
+    std::printf ("wrote %d frames\n", frames);
+    return 0;
+}
