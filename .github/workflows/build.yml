@@ -110,10 +110,11 @@ jobs:
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
           }
-          $aax = ""
-          if (Test-Path "build\EazyKeys_artefacts\Release\AAX\Eazy Keys.aaxplugin") { $aax = "/DWithAAX" }
           $build = (Resolve-Path "build\EazyKeys_artefacts\Release").Path
-          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" "/DBuildDir=$build" $aax "installer\windows\EazyKeys.iss"
+          $isccArgs = @("/DAppVersion=${{ steps.version.outputs.version }}", "/DBuildDir=$build")
+          if (Test-Path "build\EazyKeys_artefacts\Release\AAX\Eazy Keys.aaxplugin") { $isccArgs += "/DWithAAX" }
+          $isccArgs += "installer\windows\EazyKeys.iss"
+          & $iscc @isccArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path installer_out | Out-Null
           Move-Item "installer\windows\EazyKeys-*-Windows-Setup.exe" installer_out\
