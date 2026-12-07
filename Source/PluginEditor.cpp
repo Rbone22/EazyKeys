@@ -137,6 +137,10 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     liveButton.onClick = [this] { processor.showLiveInput(); repaint(); };
     addAndMakeVisible (openButton);
     addChildComponent (liveButton);
+    linkButton.setTooltip ("LINK: sends the detected key, tuning and BPM to Eazy Tune on channel A, B, C or D. Click to change, OFF = don't send.");
+    linkButton.onClick = [this] { processor.cycleLinkChannel(); updateLinkButton(); };
+    addAndMakeVisible (linkButton);
+    updateLinkButton();
 
     for (auto* c : std::initializer_list<Component*> { &memoryKnob, &thresholdKnob, &listenButton, &resetButton, &halfButton, &doubleButton, &themeSelector })
         addAndMakeVisible (c);
@@ -170,6 +174,16 @@ void EazyKeysPanel::resized()
     openButton.setBounds (bar.removeFromRight (66.0f).toNearestInt());
     bar.removeFromRight (6.0f);
     liveButton.setBounds (bar.removeFromRight (58.0f).toNearestInt());
+    bar.removeFromRight (6.0f);
+    linkButton.setBounds (bar.removeFromRight (70.0f).toNearestInt());
+}
+
+void EazyKeysPanel::updateLinkButton()
+{
+    const int ch = processor.getLinkChannel();
+    linkButton.setButtonText ("LINK " + EazyLink::channelName (ch));
+    linkButton.getProperties().set ("active", ch > 0);
+    linkButton.repaint();
 }
 
 void EazyKeysPanel::timerCallback()
@@ -181,6 +195,9 @@ void EazyKeysPanel::timerCallback()
     tuningShown += (key.tuningCents - tuningShown) * 0.15f;
     ++frame;
     liveButton.setVisible (processor.isShowingFile());
+    const auto linkBounds = sourceBar.reduced (4.0f).withTrimmedRight (liveButton.isVisible() ? 136.0f : 72.0f);
+    linkButton.setBounds (linkBounds.withLeft (linkBounds.getRight() - 70.0f).toNearestInt());
+    updateLinkButton();
     repaint();
 }
 
@@ -562,7 +579,7 @@ void EazyKeysPanel::drawSourceBar (Graphics& g, Rectangle<float> r)
     const bool fileMode = processor.isShowingFile();
     const auto st = fa.getState();
 
-    auto textArea = r.withTrimmedLeft (14.0f).withTrimmedRight (liveButton.isVisible() ? 140.0f : 80.0f);
+    auto textArea = r.withTrimmedLeft (14.0f).withTrimmedRight (liveButton.isVisible() ? 216.0f : 156.0f);
 
     if (fileMode && st == FileAnalyser::State::running)
     {

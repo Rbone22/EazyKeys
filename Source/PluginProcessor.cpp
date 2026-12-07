@@ -10,6 +10,43 @@ EazyKeysProcessor::EazyKeysProcessor()
     detectParam    = apvts.getRawParameterValue ("listen");
     memoryParam    = apvts.getRawParameterValue ("memory");
     thresholdParam = apvts.getRawParameterValue ("threshold");
+    linkParam      = apvts.getRawParameterValue ("link");
+    startTimer (250);
+}
+
+EazyKeysProcessor::~EazyKeysProcessor()
+{
+    stopTimer();
+}
+
+void EazyKeysProcessor::timerCallback()
+{
+    const int channel = getLinkChannel();
+    if (channel < 1)
+        return;
+
+    const auto k = getResult();
+    const auto t = getTempoResult();
+    EazyLink::Data d;
+    d.valid = k.valid;
+    d.tonic = k.tonic;
+    d.minor = k.minor;
+    d.confidence = k.confidence;
+    d.tuningCents = k.tuningCents;
+    d.bpm = t.valid ? t.bpm * getTempoMultiplier() : (float) juce::jmax (0.0, getHostBpm());
+    d.timeMs = juce::Time::currentTimeMillis();
+    link.write (channel, d);
+}
+
+void EazyKeysProcessor::cycleLinkChannel()
+{
+    if (auto* p = apvts.getParameter ("link"))
+    {
+        const int next = (getLinkChannel() + 1) % (EazyLink::numChannels + 1);
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 ((float) next));
+        p->endChangeGesture();
+    }
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout EazyKeysProcessor::createLayout()
@@ -33,6 +70,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout EazyKeysProcessor::createLay
             .withLabel ("dB")
             .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
 
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "link", 1 }, "Link",
+                                                        StringArray { "Off", "A", "B", "C", "D" }, 1));
     return layout;
 }
 

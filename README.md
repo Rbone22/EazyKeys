@@ -31,10 +31,17 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **MEMORY** | Segundos de audio que se tienen en cuenta (5 s – ∞). Corto: sigue cambios. Largo/∞: resultado más estable. |
 | **THRESHOLD** | Nivel mínimo de señal para analizar. El LED azul se enciende cuando la entrada lo supera. |
 | **TEMPO ÷2 / ×2** | Corrige el BPM a la mitad o al doble. **DAW** muestra el tempo del proyecto y la diferencia. |
+| **LINK** | Envía la tonalidad a Eazy Tune por el canal A–D (OFF = no envía). |
 | **LISTEN** | Activa / congela el análisis (automatizable). |
 | **TUNING** | Afinación de referencia (A4 en Hz y cents respecto a 440). |
 | **RESET** | Borra el análisis (tonalidad y tempo). |
 | **Temas** (4 puntos de color) | Cambia el diseño: **Blush**, **Midnight**, **Aurora** o **Copper**. Se recuerda para las próximas veces. |
+
+## LINK con Eazy Tune
+
+El botón **LINK A** (en la barra de origen) envía la tonalidad, la escala, la afinación (A4) y el BPM detectados a **Eazy Tune**, el auto-tune de Eazy Audio. Pon Eazy Keys en el beat y Eazy Tune en la voz con el **mismo canal** (A, B, C o D) y la voz se afinará automáticamente en la tonalidad del beat. Haz clic para cambiar de canal; **LINK OFF** deja de enviar.
+
+![LINK](docs/link.png)
 
 ## Análisis de archivos
 

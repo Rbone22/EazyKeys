@@ -78,7 +78,7 @@ int getNumThemes()    { return numThemes; }
 static std::unique_ptr<PropertiesFile> openSettings()
 {
     PropertiesFile::Options o;
-    o.applicationName = "EazyKeys";
+    o.applicationName = "EazyAudio";
     o.filenameSuffix = "settings";
     o.folderName = "Eazy Audio";
     o.osxLibrarySubFolder = "Application Support";
@@ -257,6 +257,18 @@ void EazyLookAndFeel::drawButtonBackground (Graphics& g, Button& b, const Colour
     const float rad = r.getHeight() * 0.5f;
     const bool dark = (bool) b.getProperties().getWithDefault ("dark", false);
 
+    if ((bool) b.getProperties().getWithDefault ("active", false))
+    {
+        // Píldora seleccionada: oscura con borde de acento
+        g.setColour (theme().pink.withAlpha (b.isEnabled() ? 0.25f : 0.1f));
+        g.fillRoundedRectangle (r.expanded (2.0f), rad + 2.0f);
+        g.setColour (theme().valueBox);
+        g.fillRoundedRectangle (r, rad);
+        g.setColour (theme().pink.withAlpha (b.isEnabled() ? 1.0f : 0.5f));
+        g.drawRoundedRectangle (r.reduced (0.5f), rad, 1.0f);
+        return;
+    }
+
     if (dark)
     {
         g.setColour (Colours::black.withAlpha (0.35f));
@@ -282,7 +294,13 @@ void EazyLookAndFeel::drawButtonBackground (Graphics& g, Button& b, const Colour
 void EazyLookAndFeel::drawButtonText (Graphics& g, TextButton& b, bool, bool down)
 {
     const bool dark = (bool) b.getProperties().getWithDefault ("dark", false);
-    g.setColour (dark || down ? Colours::white : theme().textDark);
-    g.setFont (font (11.0f, true, 0.12f));
+    const bool active = (bool) b.getProperties().getWithDefault ("active", false);
+    g.setColour ((dark || down || active ? Colours::white : theme().textDark).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.45f));
+    auto f = font (11.0f, true, 0.12f);
+    const float avail = (float) b.getWidth() - 10.0f;
+    const float tw = GlyphArrangement::getStringWidth (f, b.getButtonText());
+    if (tw > avail && tw > 0.0f)
+        f = font (jmax (7.5f, 11.0f * avail / tw), true, 0.06f);
+    g.setFont (f);
     g.drawText (b.getButtonText(), b.getLocalBounds(), Justification::centred, false);
 }

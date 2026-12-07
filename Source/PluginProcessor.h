@@ -4,12 +4,13 @@
 #include "KeyDetector.h"
 #include "TempoDetector.h"
 #include "FileAnalyser.h"
+#include "EazyLink.h"
 
-class EazyKeysProcessor : public juce::AudioProcessor
+class EazyKeysProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
     EazyKeysProcessor();
-    ~EazyKeysProcessor() override = default;
+    ~EazyKeysProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -60,11 +61,18 @@ public:
     }
     float getInputLevelDb() const noexcept { return inputLevelDb.load(); }
 
+    /** Canal de EazyLink (0 = off, 1..4 = A..D) por el que se envía la tonalidad a Eazy Tune. */
+    int getLinkChannel() const noexcept { return (int) linkParam->load(); }
+    void cycleLinkChannel();
+
     juce::AudioProcessorValueTreeState apvts;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 private:
+    void timerCallback() override;
+
     KeyDetector detector;
+    EazyLink::Connection link;
     TempoDetector tempo;
     std::atomic<double> hostBpm { 0.0 };
     std::atomic<float> tempoMultiplier { 1.0f }, fileTempoMultiplier { 1.0f };
@@ -76,6 +84,7 @@ private:
     std::atomic<float>* detectParam = nullptr;
     std::atomic<float>* memoryParam = nullptr;
     std::atomic<float>* thresholdParam = nullptr;
+    std::atomic<float>* linkParam = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EazyKeysProcessor)
 };

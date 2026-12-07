@@ -43,6 +43,7 @@ public:
 
 private:
     void timerCallback() override;
+    void updateLinkButton();
 
     void drawBody (juce::Graphics&);
     void drawScreen (juce::Graphics&, juce::Rectangle<float>);
@@ -64,7 +65,7 @@ private:
     juce::Slider memoryKnob, thresholdKnob;
     juce::ToggleButton listenButton;
     ThemeSelector themeSelector;
-    juce::TextButton openButton { "OPEN" }, liveButton { "LIVE" };
+    juce::TextButton openButton { "OPEN" }, liveButton { "LIVE" }, linkButton { "LINK A" };
     std::unique_ptr<juce::FileChooser> chooser;
     bool dragging = false;
 
