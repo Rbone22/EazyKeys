@@ -93,6 +93,8 @@ Después, abre tu DAW y vuelve a buscar plugins:
 - **Logic Pro**: se valida solo al abrir Logic; está en *Audio FX → Audio Units → Eazy Audio → Eazy Keys*. Si no aparece: *Logic Pro → Ajustes → Plug-in Manager → Reset & Rescan Selection*.
 - **GarageBand**: *Plug-ins → Audio Units → Eazy Audio → Eazy Keys*.
 
+**Guías de instalación con imágenes (PDF)**: [Español](installer/guide/pdf/EazyKeys-Guia-de-instalacion-ES.pdf) · [English](installer/guide/pdf/EazyKeys-Installation-Guide-EN.pdf). También vienen junto al instalador, dentro del instalador (Windows: se abre al terminar y queda en el menú Inicio → *Eazy Audio*; Mac: `/Library/Application Support/Eazy Audio/Eazy Keys/`) y en el zip de archivos manuales.
+
 ### Instalación manual
 Copia `Eazy Keys.vst3` en `C:\Program Files\Common Files\VST3\` (Windows) o `/Library/Audio/Plug-Ins/VST3/` (macOS). En Mac, si se bloquea:
 ```bash
