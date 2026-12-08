@@ -49,13 +49,11 @@ private:
     void drawScreen (juce::Graphics&, juce::Rectangle<float>);
     void drawKeyHalf (juce::Graphics&, juce::Rectangle<float>);
     void drawTempoHalf (juce::Graphics&, juce::Rectangle<float>);
-    void drawScaleCard (juce::Graphics&, juce::Rectangle<float>);
     void drawAnalysisCard (juce::Graphics&, juce::Rectangle<float>);
     void drawTempoCard (juce::Graphics&, juce::Rectangle<float>);
     void drawSidePanel (juce::Graphics&, juce::Rectangle<float>);
     void drawSourceBar (juce::Graphics&, juce::Rectangle<float>);
     void openFileChooser();
-    void drawMiniKeyboard (juce::Graphics&, juce::Rectangle<float>);
     void drawWheelCard (juce::Graphics&, juce::Rectangle<float>);
     void drawPianoCard (juce::Graphics&, juce::Rectangle<float>);
     static void drawText (juce::Graphics&, const juce::String&, juce::Rectangle<float>, juce::Colour, const juce::Font&,
@@ -93,11 +91,10 @@ private:
     const juce::Rectangle<float> side     { 544.0f, 0.0f, 176.0f, 600.0f };
     const juce::Rectangle<float> screen   { 38.0f, 28.0f, 482.0f, 170.0f };
     const juce::Rectangle<float> sourceBar{ 38.0f, 214.0f, 482.0f, 30.0f };
-    const juce::Rectangle<float> scaleC   { 38.0f, 258.0f, 160.0f, 156.0f };
     const juce::Rectangle<float> analysisC{ 210.0f, 258.0f, 178.0f, 156.0f };
     const juce::Rectangle<float> tempoC   { 400.0f, 258.0f, 120.0f, 156.0f };
-    const juce::Rectangle<float> wheelC   { 38.0f, 428.0f, 160.0f, 156.0f };
-    const juce::Rectangle<float> pianoC   { 210.0f, 428.0f, 310.0f, 156.0f };
+    const juce::Rectangle<float> wheelC   { 38.0f, 258.0f, 160.0f, 156.0f };
+    const juce::Rectangle<float> pianoC   { 38.0f, 428.0f, 482.0f, 156.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EazyKeysPanel)
 };

@@ -244,7 +244,6 @@ void EazyKeysPanel::paint (Graphics& g)
     drawBody (g);
     drawScreen (g, screen);
     drawSourceBar (g, sourceBar);
-    drawScaleCard (g, scaleC);
     drawAnalysisCard (g, analysisC);
     drawTempoCard (g, tempoC);
     drawWheelCard (g, wheelC);
@@ -456,61 +455,6 @@ void EazyKeysPanel::drawTempoHalf (Graphics& g, Rectangle<float> r)
             text += String (CharPointer_UTF8 ("   \xc2\xb7   ")) + String (mult > 1.0f ? CharPointer_UTF8 ("\xc3\x97") : CharPointer_UTF8 ("\xc3\xb7"))
                   + String (mult > 1.0f ? mult : 1.0f / mult, 0);
         drawText (g, text, info, Colours::white.withAlpha (0.55f), EazyLookAndFeel::font (11.0f));
-    }
-}
-
-void EazyKeysPanel::drawScaleCard (Graphics& g, Rectangle<float> r)
-{
-    EazyLookAndFeel::drawCard (g, r, "SCALE");
-
-    auto pills = Rectangle<float> (r.getX() + 14.0f, r.getY() + 40.0f, r.getWidth() - 28.0f, 24.0f);
-    auto majorR = pills.removeFromLeft (pills.getWidth() * 0.5f).reduced (3.0f, 0.0f);
-    auto minorR = pills.reduced (3.0f, 0.0f);
-    EazyLookAndFeel::drawPill (g, majorR, "MAJOR", key.valid && ! key.minor, theme().pink);
-    EazyLookAndFeel::drawPill (g, minorR, "MINOR", key.valid && key.minor, theme().pink);
-
-    drawMiniKeyboard (g, { r.getX() + 14.0f, r.getY() + 74.0f, r.getWidth() - 28.0f, 42.0f });
-
-    String rel = "relative: --", mix = "mixes with: --";
-    if (key.valid)
-    {
-        const int t = key.minor ? (key.tonic + 3) % 12 : (key.tonic + 9) % 12;
-        rel = "relative: " + KeyDetector::keyName (t, ! key.minor);
-        mix = "mixes with: " + KeyDetector::camelotMatches (key.tonic, key.minor);
-    }
-    drawText (g, rel, { r.getX(), r.getBottom() - 32.0f, r.getWidth(), 14.0f }, theme().textMid, EazyLookAndFeel::font (10.0f));
-    drawText (g, mix, { r.getX(), r.getBottom() - 18.0f, r.getWidth(), 14.0f }, theme().textDark, EazyLookAndFeel::font (10.0f, true));
-}
-
-void EazyKeysPanel::drawMiniKeyboard (Graphics& g, Rectangle<float> r)
-{
-    static const int whites[7] = { 0, 2, 4, 5, 7, 9, 11 };
-    static const int blacks[5] = { 1, 3, 6, 8, 10 };
-    static const float blackPos[5] = { 1.0f, 2.0f, 4.0f, 5.0f, 6.0f };
-    const auto mask = scaleMask (key);
-
-    Path outline;
-    outline.addRoundedRectangle (r, 4.0f);
-    DropShadow (Colours::black.withAlpha (0.2f), 6, { 0, 2 }).drawForPath (g, outline);
-
-    const float w = r.getWidth() / 7.0f;
-    for (int i = 0; i < 7; ++i)
-    {
-        const int pc = whites[i];
-        auto k = Rectangle<float> (r.getX() + w * (float) i, r.getY(), w, r.getHeight()).reduced (0.6f, 0.0f);
-        const bool tonic = key.valid && pc == key.tonic;
-        g.setColour (tonic ? theme().pink : mask[(size_t) pc] ? theme().keyScaleWhite : theme().keyWhite);
-        g.fillRoundedRectangle (k, 3.0f);
-        g.setColour (Colours::black.withAlpha (0.12f));
-        g.drawRoundedRectangle (k, 3.0f, 0.8f);
-    }
-    for (int i = 0; i < 5; ++i)
-    {
-        const int pc = blacks[i];
-        auto k = Rectangle<float> (w * 0.58f, r.getHeight() * 0.6f).withPosition (r.getX() + w * blackPos[i] - w * 0.29f, r.getY());
-        const bool tonic = key.valid && pc == key.tonic;
-        g.setColour (tonic ? theme().pink : mask[(size_t) pc] ? theme().keyScaleBlack : theme().keyBlack);
-        g.fillRoundedRectangle (k, 2.5f);
     }
 }
 
