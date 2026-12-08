@@ -27,7 +27,8 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **Pantalla – TEMPO** | BPM detectado con un decimal, valor redondeado y % de coincidencia. |
 | **Camelot** (insignia junto a KEY) | Código de la rueda Camelot (p. ej. **8A** = A minor, **8B** = C major). |
 | **Barra de origen** | **LIVE INPUT** (escuchando la pista) o **FILE** (archivo analizado). **OPEN** abre un archivo, **LIVE** vuelve al audio en vivo. También puedes arrastrar el archivo sobre el plugin. |
-| **SCALE** | Mayor / Menor, teclado con las notas de la escala, su relativa y las tonalidades Camelot que mezclan bien (**mixes with**). |
+| **KEY WHEEL** | Rueda de tonalidades (círculo de quintas / Camelot): mayores por fuera, menores por dentro. Se ilumina la tonalidad detectada y, más suave, las que mezclan bien (±1 y su relativa). En el centro, el código Camelot. |
+| **SCALE PIANO** | Piano de 2 octavas con las notas de la escala (con su nombre), la tónica resaltada, las notas fuera de la escala en gris y **puntos** que muestran las notas que suenan en ese momento. Debajo, los 7 acordes de la tonalidad con su grado (I, ii, iii…). |
 | **MEMORY** | Segundos de audio que se tienen en cuenta (5 s – ∞). Corto: sigue cambios. Largo/∞: resultado más estable. |
 | **THRESHOLD** | Nivel mínimo de señal para analizar. El LED azul se enciende cuando la entrada lo supera. |
 | **TEMPO ÷2 / ×2** | Corrige el BPM a la mitad o al doble. **DAW** muestra el tempo del proyecto y la diferencia. |
@@ -36,6 +37,10 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **TUNING** | Afinación de referencia (A4 en Hz y cents respecto a 440). |
 | **RESET** | Borra el análisis (tonalidad y tempo). |
 | **Temas** (4 puntos de color) | Cambia el diseño: **Blush**, **Midnight**, **Aurora** o **Copper**. Se recuerda para las próximas veces. |
+
+## Rueda de tonalidades y piano de la escala
+
+Desde la versión 1.5.0, la parte de abajo muestra la tonalidad de la canción de forma visual: la **KEY WHEEL** indica dónde está en el círculo de quintas y con qué tonalidades combina, y el **SCALE PIANO** marca las notas que puedes tocar o cantar (p. ej. en **G major**: G A B C D E F#) y los acordes que encajan (G, Am, Bm, C, D, Em, F#dim). La leyenda de colores está en el panel derecho.
 
 ## LINK con Eazy Tune
 

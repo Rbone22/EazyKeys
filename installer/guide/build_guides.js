@@ -18,11 +18,11 @@ const PRODUCTS = {
     ],
   },
   keys: {
-    name: 'Eazy Keys', file: 'EazyKeys', bold: 'KEYS',
+    name: 'Eazy Keys', file: 'EazyKeys', bold: 'KEYS', shotWidth: '82%',
     callouts: [
-      { n: 1, x: 13, y: 22.5 }, { n: 2, x: 55, y: 11 }, { n: 3, x: 49, y: 52 }, { n: 4, x: 74.3, y: 52 },
-      { n: 5, x: 22, y: 62 }, { n: 6, x: 41.5, y: 74 }, { n: 7, x: 71, y: 62 }, { n: 8, x: 94.4, y: 31.8 },
-      { n: 9, x: 87.8, y: 67.6 }, { n: 10, x: 95.5, y: 82.6 },
+      { n: 1, x: 11.5, y: 16.5 }, { n: 2, x: 55, y: 8.25 }, { n: 3, x: 49, y: 38.1 }, { n: 4, x: 74.3, y: 38.1 },
+      { n: 5, x: 26, y: 45.5 }, { n: 6, x: 41.5, y: 54.2 }, { n: 7, x: 72.5, y: 45.5 }, { n: 8, x: 94.4, y: 23.3 },
+      { n: 9, x: 87.8, y: 49.6 }, { n: 10, x: 95.5, y: 60.6 }, { n: 11, x: 57.5, y: 73.8 },
     ],
   },
 };
@@ -72,7 +72,7 @@ const T = {
     knowTitle: 'Conoce el plugin',
     calloutText: {
       tune: ['<b>Pantalla</b>: nota que cantas, medidor de afinación y gráfica en tiempo real.', '<b>LINK</b>: recibe la tonalidad de Eazy Keys (pon ambos en el mismo canal A–D).', '<b>KEY</b>: tonalidad y escala a mano (MAJOR, MINOR o CHROM).', '<b>RETUNE</b>: velocidad. 0 ms = efecto robot; 20–60 ms = natural.', '<b>HUMANIZE</b>: conserva el vibrato en notas largas.', '<b>MIX</b>: 0 % = voz original, 100 % = voz afinada.', '<b>TUNE</b>: enciende o apaga la corrección.', '<b>PRESET</b>: estilos listos (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: tu tipo de voz (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: notas de la escala y la nota que cantas.'],
-      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>OPEN</b>: analiza un archivo (también puedes arrastrarlo).', '<b>SCALE</b>: notas de la escala y tonalidades compatibles.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.'],
+      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>OPEN</b>: analiza un archivo (también puedes arrastrarlo).', '<b>KEY WHEEL</b>: círculo de quintas; se ilumina la tonalidad y las que combinan con ella.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.', '<b>SCALE PIANO</b>: notas de la escala, tónica, notas que suenan (puntos) y acordes de la tonalidad.'],
     },
     quickTitle: 'En 3 pasos',
     quick: {
@@ -132,7 +132,7 @@ const T = {
     knowTitle: 'Get to know the plugin',
     calloutText: {
       tune: ['<b>Display</b>: the note you sing, tuning meter and live pitch graph.', '<b>LINK</b>: receives the key from Eazy Keys (put both on the same channel A–D).', '<b>KEY</b>: set key and scale by hand (MAJOR, MINOR or CHROM).', '<b>RETUNE</b>: speed. 0 ms = robot effect; 20–60 ms = natural.', '<b>HUMANIZE</b>: keeps the vibrato on long notes.', '<b>MIX</b>: 0 % = original voice, 100 % = tuned voice.', '<b>TUNE</b>: turns correction on or off.', '<b>PRESET</b>: ready-made styles (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: your voice type (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: scale notes and the note you are singing.'],
-      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>OPEN</b>: analyse a file (you can also drag & drop it).', '<b>SCALE</b>: scale notes and compatible keys.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.'],
+      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>OPEN</b>: analyse a file (you can also drag & drop it).', '<b>KEY WHEEL</b>: circle of fifths; the song key and the keys that mix with it light up.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.', '<b>SCALE PIANO</b>: scale notes, tonic, notes playing now (dots) and the chords of the key.'],
     },
     quickTitle: 'In 3 steps',
     quick: {
@@ -219,7 +219,7 @@ function terminal(p) {
 
 function annotated(p, L, shotUri) {
   const texts = L.calloutText[p === PRODUCTS.tune ? 'tune' : 'keys'];
-  return `<div class="shot"><img src="${shotUri}">${p.callouts.map((c) => `<span class="co" style="left:${c.x}%;top:${c.y}%">${c.n}</span>`).join('')}</div>
+  return `<div class="shot"${p.shotWidth ? ` style="width:${p.shotWidth};margin:0 auto"` : ''}><img src="${shotUri}">${p.callouts.map((c) => `<span class="co" style="left:${c.x}%;top:${c.y}%">${c.n}</span>`).join('')}</div>
     <div class="legend">${texts.map((t, i) => `<div><span class="co static">${i + 1}</span><span>${t}</span></div>`).join('')}</div>`;
 }
 

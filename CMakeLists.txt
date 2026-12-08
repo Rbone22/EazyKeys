@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.4.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -103,7 +103,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.4.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.5.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Promo PRODUCT_NAME "Promo")
@@ -111,6 +111,6 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Promo PRIVATE Source)
     target_compile_definitions(Promo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.4.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.5.0")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
