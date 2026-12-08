@@ -1,5 +1,5 @@
 // Genera los fotogramas de un video promocional de la interfaz (herramienta de desarrollo).
-// Uso: Promo <carpeta> [tema] [segundos] [fps]
+// Uso: Promo <carpeta> [tema] [segundos] [fps] [tónica 0-11] [major|minor]
 #include <cstdio>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
@@ -9,13 +9,31 @@ namespace
 {
     constexpr double sr = 48000.0, bpm = 128.0;
 
-    // La menor: Am - Dm - E - Am (dos compases cada acorde)
-    const double chords[4][4] = {
+    // Progresión de 4 acordes (dos compases cada uno). Por defecto La menor: Am - Dm - E - Am
+    double chords[4][4] = {
         { 110.00, 220.00, 261.63, 329.63 },
         { 146.83, 293.66, 349.23, 440.00 },
         { 164.81, 329.63, 415.30, 493.88 },
         { 110.00, 220.00, 261.63, 329.63 },
     };
+
+    double hz (int midi) { return 440.0 * std::pow (2.0, (midi - 69) / 12.0); }
+
+    // I - IV - V - I (mayor) o i - iv - V - i (menor) sobre la tónica dada
+    void setKey (int tonic, bool minor)
+    {
+        const int third = minor ? 3 : 4;
+        const int roots[4] = { 0, 5, 7, 0 };
+        for (int c = 0; c < 4; ++c)
+        {
+            const int r = 45 + ((tonic - 9 + 12) % 12) + roots[c];          // bajo alrededor de A2
+            const int t = c == 2 ? 4 : third;                                // el V siempre mayor
+            chords[c][0] = hz (r);
+            chords[c][1] = hz (r + 12);
+            chords[c][2] = hz (r + 12 + t);
+            chords[c][3] = hz (r + 12 + 7);
+        }
+    }
 
     float sampleAt (long n)
     {
@@ -42,6 +60,8 @@ int main (int argc, char** argv)
     const int themeIndex = argc > 2 ? juce::String (argv[2]).getIntValue() : 1;
     const double seconds = argc > 3 ? juce::String (argv[3]).getDoubleValue() : 12.0;
     const int fps = argc > 4 ? juce::String (argv[4]).getIntValue() : 30;
+    if (argc > 6)
+        setKey (juce::String (argv[5]).getIntValue(), juce::String (argv[6]) == "minor");
     dir.createDirectory();
 
     EazyKeysProcessor proc;

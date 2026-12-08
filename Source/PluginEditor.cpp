@@ -194,6 +194,36 @@ void EazyKeysPanel::timerCallback()
     hostBpm = processor.getHostBpm();
     tuningShown += (key.tuningCents - tuningShown) * 0.15f;
     ++frame;
+
+    {
+        const auto mask = scaleMask (key);
+        float maxChroma = 1.0e-6f;
+        for (auto c : key.chroma) maxChroma = jmax (maxChroma, c);
+        const bool hearing = key.progress > 0.0f && inputDb > -60.0f;
+
+        for (size_t pc = 0; pc < 12; ++pc)
+        {
+            scaleLevel[pc] += ((mask[pc] ? 1.0f : 0.0f) - scaleLevel[pc]) * 0.15f;
+            tonicLevel[pc] += ((key.valid && (int) pc == key.tonic ? 1.0f : 0.0f) - tonicLevel[pc]) * 0.15f;
+            const float h = hearing ? jlimit (0.0f, 1.0f, key.chroma[pc] / maxChroma) : 0.0f;
+            heardLevel[pc] += (h * h - heardLevel[pc]) * 0.3f;
+        }
+
+        std::array<float, 24> target {};
+        if (key.valid)
+        {
+            const int major = key.minor ? (key.tonic + 3) % 12 : key.tonic;
+            const int seg = (major * 7) % 12;                    // posición en el círculo (C arriba)
+            const int ring = key.minor ? 12 : 0, other = key.minor ? 0 : 12;
+            target[(size_t) (ring + seg)] = 1.0f;
+            target[(size_t) (ring + (seg + 1) % 12)] = 0.4f;
+            target[(size_t) (ring + (seg + 11) % 12)] = 0.4f;
+            target[(size_t) (other + seg)] = 0.4f;
+        }
+        for (size_t i = 0; i < 24; ++i)
+            wheelLevel[i] += (target[i] - wheelLevel[i]) * 0.12f;
+        validLevel += ((key.valid ? 1.0f : 0.0f) - validLevel) * 0.15f;
+    }
     liveButton.setVisible (processor.isShowingFile());
     const auto linkBounds = sourceBar.reduced (4.0f).withTrimmedRight (liveButton.isVisible() ? 136.0f : 72.0f);
     linkButton.setBounds (linkBounds.withLeft (linkBounds.getRight() - 70.0f).toNearestInt());
@@ -217,6 +247,8 @@ void EazyKeysPanel::paint (Graphics& g)
     drawScaleCard (g, scaleC);
     drawAnalysisCard (g, analysisC);
     drawTempoCard (g, tempoC);
+    drawWheelCard (g, wheelC);
+    drawPianoCard (g, pianoC);
     drawSidePanel (g, side);
 }
 
@@ -525,6 +557,157 @@ void EazyKeysPanel::drawTempoCard (Graphics& g, Rectangle<float> r)
     drawText (g, diff, { r.getX(), r.getBottom() - 26.0f, r.getWidth(), 14.0f }, theme().textMid, EazyLookAndFeel::font (10.0f));
 }
 
+//==============================================================================
+namespace
+{
+    // Grados de la escala: true = acorde menor, 2 = disminuido
+    struct Degree { int semis; int quality; const char* roman; }; // quality: 0 mayor, 1 menor, 2 disminuido
+    const Degree majorDegrees[7] = { { 0, 0, "I" }, { 2, 1, "ii" }, { 4, 1, "iii" }, { 5, 0, "IV" }, { 7, 0, "V" }, { 9, 1, "vi" }, { 11, 2, "vii" } };
+    const Degree minorDegrees[7] = { { 0, 1, "i" }, { 2, 2, "ii" }, { 3, 0, "III" }, { 5, 1, "iv" }, { 7, 1, "v" }, { 8, 0, "VI" }, { 10, 0, "VII" } };
+}
+
+void EazyKeysPanel::drawWheelCard (Graphics& g, Rectangle<float> r)
+{
+    EazyLookAndFeel::drawCard (g, r, "KEY WHEEL");
+
+    const Point<float> c (r.getCentreX(), r.getY() + 92.0f);
+    const float rOut = 60.0f, rMid = 39.0f, rIn = 21.0f;
+    const float step = MathConstants<float>::twoPi / 12.0f;
+
+    // Fondo de los anillos
+    DropShadow (Colours::black.withAlpha (0.25f), 8, { 0, 2 }).drawForPath (g, [&] { Path p; p.addEllipse (Rectangle<float> (rOut * 2.0f, rOut * 2.0f).withCentre (c)); return p; }());
+
+    for (int ring = 0; ring < 2; ++ring)
+    {
+        const float outer = ring == 0 ? rOut : rMid, inner = ring == 0 ? rMid : rIn;
+        for (int seg = 0; seg < 12; ++seg)
+        {
+            const float a0 = (float) seg * step - step * 0.5f;
+            const float lvl = wheelLevel[(size_t) (ring * 12 + seg)];
+
+            Path p;
+            p.addPieSegment (Rectangle<float> (outer * 2.0f, outer * 2.0f).withCentre (c), a0 + 0.012f, a0 + step - 0.012f, inner / outer);
+            const Colour base = theme().cardBottom.interpolatedWith (theme().textMid, ring == 0 ? 0.30f : 0.15f);
+            g.setColour (base.interpolatedWith (theme().pink, lvl));
+            g.fillPath (p);
+
+            if (lvl > 0.9f)
+            {
+                g.setColour (theme().pink.brighter (0.4f).withAlpha (0.6f + 0.3f * std::sin ((float) frame * 0.12f)));
+                g.strokePath (p, PathStrokeType (1.4f));
+            }
+
+            const int majorPc = (seg * 7) % 12;
+            const int pc = ring == 0 ? majorPc : (majorPc + 9) % 12;
+            String label = KeyDetector::noteName (pc, seg >= 7); // nombres habituales del círculo: F#, Db, Ab...
+            if (ring == 1) label << "m";
+            const float mid = a0 + step * 0.5f;
+            const float rad = (outer + inner) * 0.5f;
+            const Point<float> tp (c.x + rad * std::sin (mid), c.y - rad * std::cos (mid));
+            const Colour tc = lvl > 0.35f ? Colours::white : theme().textDark.withAlpha (ring == 0 ? 0.9f : 0.75f);
+            drawText (g, label, Rectangle<float> (24.0f, 12.0f).withCentre (tp), tc,
+                      EazyLookAndFeel::font (ring == 0 ? 9.0f : 7.5f, lvl > 0.35f || ring == 0));
+        }
+    }
+
+    // Centro: código Camelot
+    auto hub = Rectangle<float> (rIn * 2.0f - 4.0f, rIn * 2.0f - 4.0f).withCentre (c);
+    g.setColour (theme().valueBox);
+    g.fillEllipse (hub);
+    drawText (g, key.valid ? KeyDetector::camelot (key.tonic, key.minor) : String ("--"), hub, Colours::white, EazyLookAndFeel::font (11.0f, true));
+}
+
+void EazyKeysPanel::drawPianoCard (Graphics& g, Rectangle<float> r)
+{
+    String title = "SCALE PIANO";
+    if (key.valid)
+        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << KeyDetector::keyName (key.tonic, key.minor).toUpperCase();
+    EazyLookAndFeel::drawCard (g, r, title);
+
+    static const int whites[7] = { 0, 2, 4, 5, 7, 9, 11 };
+    static const int blacks[5] = { 1, 3, 6, 8, 10 };
+    static const float blackPos[5] = { 1.0f, 2.0f, 4.0f, 5.0f, 6.0f };
+    const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
+
+    auto kb = Rectangle<float> (r.getX() + 12.0f, r.getY() + 34.0f, r.getWidth() - 24.0f, 72.0f);
+    Path outline;
+    outline.addRoundedRectangle (kb, 4.0f);
+    DropShadow (Colours::black.withAlpha (0.2f), 6, { 0, 2 }).drawForPath (g, outline);
+
+    const float w = kb.getWidth() / 14.0f;
+    auto keyColour = [&] (int pc, bool black)
+    {
+        const auto i = (size_t) pc;
+        const Colour outWhite = theme().keyWhite.interpolatedWith (theme().textMid, 0.55f * validLevel);
+        Colour c = black ? theme().keyBlack.interpolatedWith (theme().keyScaleBlack, scaleLevel[i])
+                         : outWhite.interpolatedWith (theme().keyScaleWhite, scaleLevel[i]);
+        return c.interpolatedWith (theme().pink, tonicLevel[i]);
+    };
+    // Nombre de la nota dentro de la tecla (solo las de la escala)
+    auto noteLabel = [&] (Rectangle<float> k, int pc, bool black)
+    {
+        const float lvl = scaleLevel[(size_t) pc];
+        if (! key.valid || lvl < 0.05f) return;
+        const bool tonic = pc == key.tonic;
+        const Colour c = (tonic || black) ? Colours::white : theme().keyBlack.withAlpha (0.75f);
+        drawText (g, KeyDetector::noteName (pc, flats), k.removeFromBottom (black ? 11.0f : 13.0f), c.withMultipliedAlpha (lvl),
+                  EazyLookAndFeel::font (black ? 6.5f : 8.0f, true));
+    };
+    auto heardDot = [&] (Rectangle<float> k, int pc)
+    {
+        const float h = heardLevel[(size_t) pc];
+        if (h < 0.05f) return;
+        const bool black = k.getHeight() < kb.getHeight() * 0.9f;
+        auto d = Rectangle<float> (k.getWidth() * 0.5f, k.getWidth() * 0.5f)
+                     .withCentre ({ k.getCentreX(), black ? k.getBottom() - k.getWidth() * 0.5f - 11.0f : kb.getY() + kb.getHeight() * 0.72f });
+        radialGlow (g, d.getCentre(), d.getWidth() * 1.4f, theme().cyan.withAlpha (0.45f * h));
+        g.setColour (theme().cyan.withAlpha (h));
+        g.fillEllipse (d);
+    };
+
+    for (int oct = 0; oct < 2; ++oct)
+        for (int i = 0; i < 7; ++i)
+        {
+            const int pc = whites[i];
+            auto k = Rectangle<float> (kb.getX() + w * (float) (oct * 7 + i), kb.getY(), w, kb.getHeight()).reduced (0.6f, 0.0f);
+            g.setColour (keyColour (pc, false));
+            g.fillRoundedRectangle (k, 3.0f);
+            g.setColour (Colours::black.withAlpha (0.12f));
+            g.drawRoundedRectangle (k, 3.0f, 0.8f);
+            heardDot (k, pc);
+            noteLabel (k, pc, false);
+        }
+    for (int oct = 0; oct < 2; ++oct)
+        for (int i = 0; i < 5; ++i)
+        {
+            const int pc = blacks[i];
+            auto k = Rectangle<float> (w * 0.6f, kb.getHeight() * 0.6f).withPosition (kb.getX() + w * ((float) oct * 7.0f + blackPos[i]) - w * 0.3f, kb.getY());
+            g.setColour (keyColour (pc, true));
+            g.fillRoundedRectangle (k, 2.5f);
+            heardDot (k, pc);
+            noteLabel (k, pc, true);
+        }
+
+    // Acordes de la tonalidad
+    auto row = Rectangle<float> (r.getX() + 12.0f, r.getBottom() - 42.0f, r.getWidth() - 24.0f, 30.0f);
+    const float pw = row.getWidth() / 7.0f;
+    for (int d = 0; d < 7; ++d)
+    {
+        auto pr = Rectangle<float> (row.getX() + pw * (float) d, row.getY(), pw, row.getHeight()).reduced (2.0f, 0.0f);
+        String chord = "--", roman = "";
+        bool tonic = false;
+        if (key.valid)
+        {
+            const auto& deg = (key.minor ? minorDegrees : majorDegrees)[d];
+            chord = KeyDetector::noteName ((key.tonic + deg.semis) % 12, flats) + (deg.quality == 1 ? "m" : deg.quality == 2 ? "dim" : "");
+            roman = String (deg.roman) + (deg.quality == 2 ? String (CharPointer_UTF8 ("\xc2\xb0")) : String());
+            tonic = d == 0;
+        }
+        EazyLookAndFeel::drawPill (g, pr.withHeight (18.0f), chord, tonic, theme().pink);
+        drawText (g, roman, { pr.getX(), pr.getY() + 18.0f, pr.getWidth(), 12.0f }, theme().textMid, EazyLookAndFeel::font (8.0f, true));
+    }
+}
+
 void EazyKeysPanel::drawSidePanel (Graphics& g, Rectangle<float> r)
 {
     g.saveState();
@@ -558,8 +741,25 @@ void EazyKeysPanel::drawSidePanel (Graphics& g, Rectangle<float> r)
     drawText (g, "A4  " + String (tuningShown >= 0 ? "+" : "") + String (tuningShown, 1) + " cents",
               { r.getX(), 268.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.5f), EazyLookAndFeel::font (10.0f));
 
-    drawText (g, "EAZY AUDIO", { r.getX(), 402.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
-    drawText (g, "v" JucePlugin_VersionString, { r.getX(), 416.0f, r.getWidth(), 12.0f }, theme().sideText.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
+    // Leyenda de la rueda y el piano
+    {
+        const float lx = r.getX() + 34.0f;
+        float ly = 420.0f;
+        drawText (g, "PIANO", { r.getX(), ly - 22.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.85f), EazyLookAndFeel::font (10.5f, true, 0.2f));
+        const std::pair<Colour, const char*> items[] = { { theme().keyScaleWhite, "IN SCALE" }, { theme().pink, "TONIC" },
+                                                         { theme().keyWhite.interpolatedWith (theme().textMid, 0.55f), "OUT OF SCALE" }, { theme().cyan, "HEARD NOW" } };
+        for (int i = 0; i < 4; ++i)
+        {
+            auto sw = Rectangle<float> (lx, ly + 2.0f, 12.0f, 12.0f);
+            g.setColour (items[i].first);
+            if (i == 3) g.fillEllipse (sw.reduced (1.0f)); else g.fillRoundedRectangle (sw, 3.0f);
+            drawText (g, items[i].second, { lx + 20.0f, ly, 120.0f, 16.0f }, theme().sideText.withAlpha (0.7f), EazyLookAndFeel::font (9.5f, true, 0.1f), Justification::centredLeft);
+            ly += 22.0f;
+        }
+    }
+
+    drawText (g, "EAZY AUDIO", { r.getX(), r.getBottom() - 38.0f, r.getWidth(), 14.0f }, theme().sideText.withAlpha (0.6f), EazyLookAndFeel::font (10.0f, true, 0.3f));
+    drawText (g, "v" JucePlugin_VersionString, { r.getX(), r.getBottom() - 24.0f, r.getWidth(), 12.0f }, theme().sideText.withAlpha (0.35f), EazyLookAndFeel::font (9.0f));
 }
 
 //==============================================================================
