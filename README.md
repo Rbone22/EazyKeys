@@ -38,6 +38,15 @@ El resultado se guarda con el proyecto: al volver a abrirlo, la tonalidad sigue 
 | **RESET** | Borra el análisis (tonalidad y tempo). |
 | **Temas** (4 puntos de color) | Cambia el diseño: **Blush**, **Midnight**, **Aurora** o **Copper**. Se recuerda para las próximas veces. |
 
+## Programa sin DAW (standalone)
+
+Desde la versión 1.6.0, Eazy Keys también se instala como **programa** (además del plugin): en Windows está en el **menú Inicio** (y opcionalmente en el escritorio), en Mac en **Aplicaciones**.
+
+- **Analizar un archivo:** arrástralo encima o pulsa **OPEN**.
+- **Escuchar en vivo:** pulsa **Options → Audio/MIDI Settings** (arriba a la izquierda) y elige tu micrófono o interfaz como entrada. En el programa la salida va en silencio para que no haya acoples.
+- **Analizar lo que suena en la computadora** (YouTube, Spotify…): instala un cable de audio virtual gratuito (**VB-Cable** en Windows, **BlackHole** en Mac), envía el sonido a él y elígelo como entrada.
+- **LINK** con Eazy Tune también funciona desde el programa.
+
 ## Rueda de tonalidades y piano de la escala
 
 Desde la versión 1.5.0, la parte de abajo muestra la tonalidad de la canción de forma visual: la **KEY WHEEL** indica dónde está en el círculo de quintas y con qué tonalidades combina, y el **SCALE PIANO** marca las notas que puedes tocar o cantar (p. ej. en **G major**: G A B C D E F#) y los acordes que encajan (G, Am, Bm, C, D, Em, F#dim). La leyenda de colores está en el panel derecho.

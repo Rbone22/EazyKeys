@@ -39,9 +39,13 @@ Name: "custom"; Description: "Custom"; Flags: iscustom
 
 [Components]
 Name: "vst3"; Description: "VST3 (FL Studio, Cubase, Ableton, Studio One, Reaper...)"; Types: full custom
+Name: "app"; Description: "Eazy Keys (programa sin DAW / standalone app)"; Types: full custom
 #ifdef WithAAX
 Name: "aax"; Description: "AAX (Pro Tools)"; Types: full custom
 #endif
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Components: app
 
 [InstallDelete]
 ; Quita versiones anteriores antes de copiar la nueva
@@ -55,10 +59,13 @@ Source: "{#BuildDir}\VST3\Eazy Keys.vst3\*"; DestDir: "{commoncf64}\VST3\Eazy Ke
 #ifdef WithAAX
 Source: "{#BuildDir}\AAX\Eazy Keys.aaxplugin\*"; DestDir: "{commoncf64}\Avid\Audio\Plug-Ins\Eazy Keys.aaxplugin"; Components: aax; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
+Source: "{#BuildDir}\Standalone\Eazy Keys.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\guide\pdf\EazyKeys-Guia-de-instalacion-ES.pdf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\guide\pdf\EazyKeys-Installation-Guide-EN.pdf"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
+Name: "{commonprograms}\Eazy Audio\Eazy Keys"; Filename: "{app}\Eazy Keys.exe"; Components: app
+Name: "{commondesktop}\Eazy Keys"; Filename: "{app}\Eazy Keys.exe"; Components: app; Tasks: desktopicon
 Name: "{commonprograms}\Eazy Audio\Eazy Keys - Guia de instalacion"; Filename: "{app}\EazyKeys-Guia-de-instalacion-ES.pdf"; Languages: spanish
 Name: "{commonprograms}\Eazy Audio\Eazy Keys - Installation Guide"; Filename: "{app}\EazyKeys-Installation-Guide-EN.pdf"; Languages: english
 
@@ -73,5 +80,5 @@ Type: filesandordirs; Name: "{commoncf64}\Avid\Audio\Plug-Ins\Eazy Keys.aaxplugi
 #endif
 
 [Messages]
-spanish.FinishedLabel=Eazy Keys se ha instalado.%n%nAbre tu DAW y vuelve a buscar plugins (en FL Studio: Options > Manage plugins > Find plugins).
-english.FinishedLabel=Eazy Keys has been installed.%n%nOpen your DAW and rescan your plugins (FL Studio: Options > Manage plugins > Find plugins).
+spanish.FinishedLabel=Eazy Keys se ha instalado.%n%nPlugin: abre tu DAW y vuelve a buscar plugins (en FL Studio: Options > Manage plugins > Find plugins).%nPrograma sin DAW: abre Eazy Keys desde el menu Inicio.
+english.FinishedLabel=Eazy Keys has been installed.%n%nPlugin: open your DAW and rescan your plugins (FL Studio: Options > Manage plugins > Find plugins).%nStandalone app: open Eazy Keys from the Start menu.

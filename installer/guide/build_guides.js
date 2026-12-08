@@ -81,10 +81,11 @@ const T = {
     },
     faqTitle: 'Problemas frecuentes',
     faq: (p, f) => [
+      ...(p === 'Eazy Keys' ? [['¿Puedo usar Eazy Keys sin DAW?', 'Sí. Ábrelo como programa desde el <b>menú Inicio</b> (Windows) o la carpeta <b>Aplicaciones</b> (Mac). Arrastra un archivo de audio encima, o pulsa <b>Options → Audio/MIDI Settings</b> y elige tu micrófono o interfaz como entrada. Para analizar lo que suena en la computadora (YouTube, Spotify…) instala un cable de audio virtual gratuito (<b>VB-Cable</b> en Windows, <b>BlackHole</b> en Mac) y elígelo como entrada.']] : []),
       ['El plugin no aparece en mi DAW', `Haz un escaneo de plugins (página anterior) y reinicia el programa. Comprueba que tu DAW sea de <b>64 bits</b> y compatible con <b>VST3</b> (o AU en Logic).`],
       ['En Mac, el DAW dice que el plugin está dañado o no lo carga', 'Abre la app <b>Terminal</b>, pega este comando, pulsa Intro y escribe tu contraseña (no se ve mientras escribes):', true],
       ['Eazy Tune no recibe la tonalidad de Eazy Keys', 'Los dos deben estar en el <b>mismo canal LINK</b> (A, B, C o D) y Eazy Keys debe estar sonando. En programas con "sandbox" como GarageBand, elige la tonalidad a mano.'],
-      ['Desinstalar', `Windows: <b>Configuración → Aplicaciones → ${p} → Desinstalar</b>. Mac: borra <b>${p}.vst3</b> y <b>${p}.component</b> de las carpetas indicadas en esta guía.`],
+      ['Desinstalar', `Windows: <b>Configuración → Aplicaciones → ${p} → Desinstalar</b>. Mac: borra <b>${p}.vst3</b> y <b>${p}.component</b> de las carpetas indicadas en esta guía${p === 'Eazy Keys' ? ', y <b>Eazy Keys.app</b> de Aplicaciones' : ''}.`],
     ],
     thanks: '¡Gracias por usar Eazy Audio!',
   },
@@ -141,10 +142,11 @@ const T = {
     },
     faqTitle: 'Troubleshooting',
     faq: (p) => [
+      ...(p === 'Eazy Keys' ? [['Can I use Eazy Keys without a DAW?', 'Yes. Open it as an app from the <b>Start menu</b> (Windows) or the <b>Applications</b> folder (Mac). Drag an audio file onto it, or click <b>Options → Audio/MIDI Settings</b> and choose your microphone or audio interface as the input. To analyse what your computer is playing (YouTube, Spotify…) install a free virtual audio cable (<b>VB-Cable</b> on Windows, <b>BlackHole</b> on Mac) and select it as the input.']] : []),
       ['The plugin doesn\'t show up in my DAW', 'Rescan your plugins (previous page) and restart the program. Make sure your DAW is <b>64-bit</b> and supports <b>VST3</b> (or AU in Logic).'],
       ['On Mac, the DAW says the plugin is damaged or won\'t load it', 'Open the <b>Terminal</b> app, paste this command, press Return and type your password (it stays hidden while you type):', true],
       ['Eazy Tune doesn\'t receive the key from Eazy Keys', 'Both must be on the <b>same LINK channel</b> (A, B, C or D) and Eazy Keys must be playing. In sandboxed hosts such as GarageBand, set the key by hand.'],
-      ['Uninstall', `Windows: <b>Settings → Apps → ${p} → Uninstall</b>. Mac: delete <b>${p}.vst3</b> and <b>${p}.component</b> from the folders listed in this guide.`],
+      ['Uninstall', `Windows: <b>Settings → Apps → ${p} → Uninstall</b>. Mac: delete <b>${p}.vst3</b> and <b>${p}.component</b> from the folders listed in this guide${p === 'Eazy Keys' ? ', and <b>Eazy Keys.app</b> from Applications' : ''}.`],
     ],
     thanks: 'Thanks for using Eazy Audio!',
   },
@@ -214,7 +216,7 @@ function macSettings(L, p) {
 }
 
 function terminal(p) {
-  return `<div class="term"><div class="ms-dots"><i></i><i></i><i></i></div><code>sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/${p.name}.vst3"<br>sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/${p.name}.component"</code></div>`;
+  return `<div class="term"><div class="ms-dots"><i></i><i></i><i></i></div><code>sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/${p.name}.vst3"<br>sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/${p.name}.component"${p.name === 'Eazy Keys' ? `<br>sudo xattr -dr com.apple.quarantine "/Applications/${p.name}.app"` : ''}</code></div>`;
 }
 
 function annotated(p, L, shotUri) {

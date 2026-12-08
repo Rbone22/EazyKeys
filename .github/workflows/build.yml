@@ -75,6 +75,7 @@ jobs:
         run: |
           codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3"
           codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component"
+          codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/Standalone/Eazy Keys.app"
           if [ -d "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin" ]; then
             codesign --force --deep --sign - "build/EazyKeys_artefacts/Release/AAX/Eazy Keys.aaxplugin"
           fi
@@ -132,6 +133,11 @@ jobs:
         run: |
           mkdir -p dist
           cp -R "build/EazyKeys_artefacts/Release/VST3/Eazy Keys.vst3" dist/
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            cp "build/EazyKeys_artefacts/Release/Standalone/Eazy Keys.exe" dist/
+          else
+            cp -R "build/EazyKeys_artefacts/Release/Standalone/Eazy Keys.app" dist/
+          fi
           if [ -d "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component" ]; then
             cp -R "build/EazyKeys_artefacts/Release/AU/Eazy Keys.component" dist/
           fi

@@ -47,6 +47,13 @@ if [ -d "$ARTEFACTS/AAX/Eazy Keys.aaxplugin" ]; then
     REFS="$REFS"'<pkg-ref id="com.eazyaudio.eazykeys.aax" version="'"$VERSION"'">aax.pkg</pkg-ref>'
 fi
 
+if [ -d "$ARTEFACTS/Standalone/Eazy Keys.app" ]; then
+    make_component app "$ARTEFACTS/Standalone/Eazy Keys.app" "/Applications" "com.eazyaudio.eazykeys.app"
+    CHOICES="$CHOICES"'<choice id="app" title="Eazy Keys (app)" description="Programa sin DAW / standalone app"><pkg-ref id="com.eazyaudio.eazykeys.app"/></choice>'
+    OUTLINE="$OUTLINE"'<line choice="app"/>'
+    REFS="$REFS"'<pkg-ref id="com.eazyaudio.eazykeys.app" version="'"$VERSION"'">app.pkg</pkg-ref>'
+fi
+
 # Guías de instalación en PDF (ES / EN)
 GUIDES="$(cd "$(dirname "$0")/../guide/pdf" && pwd)"
 DOCROOT="$WORK/root-docs/Library/Application Support/Eazy Audio/Eazy Keys"

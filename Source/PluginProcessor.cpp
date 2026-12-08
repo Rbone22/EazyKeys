@@ -101,6 +101,14 @@ void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 {
     juce::ScopedNoDenormals noDenormals;
 
+    // En el programa (sin DAW) solo analizamos: la salida va en silencio para evitar
+    // que el micrófono se escuche por los altavoces y se acople.
+    struct SilenceOutput
+    {
+        juce::AudioBuffer<float>& b; bool on;
+        ~SilenceOutput() { if (on) b.clear(); }
+    } silenceOutput { buffer, wrapperType == wrapperType_Standalone };
+
     const int numIn = getTotalNumInputChannels();
     for (int ch = numIn; ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear (ch, 0, buffer.getNumSamples());

@@ -1,5 +1,12 @@
 #include "PluginEditor.h"
 
+#if JucePlugin_Build_Standalone
+ #include <juce_audio_devices/juce_audio_devices.h>
+ #include <juce_gui_extra/juce_gui_extra.h>
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#endif
+
 using namespace juce;
 
 namespace
@@ -836,6 +843,16 @@ EazyKeysEditor::EazyKeysEditor (EazyKeysProcessor& p)
 {
     addAndMakeVisible (panel);
     panel.setSize (EazyKeysPanel::baseWidth, EazyKeysPanel::baseHeight);
+
+   #if JucePlugin_Build_Standalone
+    // Programa sin DAW: JUCE silencia la entrada por defecto (para evitar acoples), pero Eazy Keys
+    // necesita escucharla. La salida ya va en silencio desde el procesador, así que no hay acople.
+    if (p.wrapperType == AudioProcessor::wrapperType_Standalone)
+        MessageManager::callAsync ([] {
+            if (auto* holder = StandalonePluginHolder::getInstance())
+                holder->getMuteInputValue().setValue (false);
+        });
+   #endif
 
     setResizable (true, true);
     setResizeLimits (EazyKeysPanel::baseWidth * 3 / 4, EazyKeysPanel::baseHeight * 3 / 4,

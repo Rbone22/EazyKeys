@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.5.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,7 +21,7 @@ endif()
 
 # Formatos: VST3 siempre; AU en macOS; AAX (Pro Tools) si se indica la ruta del AAX SDK de Avid:
 #   cmake ... -DEAZYKEYS_AAX_SDK=/ruta/al/aax-sdk
-set(EAZYKEYS_FORMATS VST3)
+set(EAZYKEYS_FORMATS VST3 Standalone)   # Standalone = programa que funciona sin DAW
 if(APPLE)
     list(APPEND EAZYKEYS_FORMATS AU)   # Logic Pro, GarageBand
 endif()
@@ -52,7 +52,10 @@ juce_add_plugin(EazyKeys
     VST3_CATEGORIES Fx Analyzer
     AAX_IDENTIFIER com.eazyaudio.eazykeys
     AU_MAIN_TYPE kAudioUnitType_Effect
-    VST3_AUTO_MANIFEST FALSE)
+    VST3_AUTO_MANIFEST FALSE
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/docs/icon.png"
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "Eazy Keys listens to the audio input to detect the key and tempo.")
 
 target_sources(EazyKeys PRIVATE
     Source/KeyDetector.cpp
@@ -103,7 +106,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.5.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Promo PRODUCT_NAME "Promo")
@@ -111,6 +114,6 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Promo PRIVATE Source)
     target_compile_definitions(Promo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.5.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
