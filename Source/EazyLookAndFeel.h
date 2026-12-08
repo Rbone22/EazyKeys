@@ -25,6 +25,10 @@ void setTheme (int index, bool persist = false);
 /** Carga el último tema elegido (archivo de preferencias del usuario). */
 void loadThemePreference();
 
+/** Igual que DropShadow::drawForPath, pero guarda el resultado en memoria: el difuminado se calcula
+    una sola vez por forma y tamaño de pantalla, en vez de en cada fotograma. */
+void drawCachedShadow (juce::Graphics&, const juce::Path&, const juce::DropShadow&);
+
 /** Estética clara: tarjetas suaves con sombra, pantalla oscura con brillos de color, perillas oscuras con arco. */
 class EazyLookAndFeel : public juce::LookAndFeel_V4
 {

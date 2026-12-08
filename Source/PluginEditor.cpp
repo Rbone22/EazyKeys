@@ -279,7 +279,7 @@ void EazyKeysPanel::drawScreen (Graphics& g, Rectangle<float> r)
     // Bisel
     Path bezel;
     bezel.addRoundedRectangle (r.expanded (6.0f), 16.0f);
-    DropShadow (Colours::black.withAlpha (0.18f), 14, { 0, 4 }).drawForPath (g, bezel);
+    drawCachedShadow (g, bezel, DropShadow (Colours::black.withAlpha (0.18f), 14, { 0, 4 }));
     g.setGradientFill (ColourGradient (theme().bezelTop, r.getX(), r.getY() - 6.0f, theme().bezelBottom, r.getX(), r.getBottom() + 6.0f, false));
     g.fillPath (bezel);
 
@@ -526,7 +526,7 @@ void EazyKeysPanel::drawWheelCard (Graphics& g, Rectangle<float> r)
     const float step = MathConstants<float>::twoPi / 12.0f;
 
     // Fondo de los anillos
-    DropShadow (Colours::black.withAlpha (0.25f), 8, { 0, 2 }).drawForPath (g, [&] { Path p; p.addEllipse (Rectangle<float> (rOut * 2.0f, rOut * 2.0f).withCentre (c)); return p; }());
+    drawCachedShadow (g, [&] { Path p; p.addEllipse (Rectangle<float> (rOut * 2.0f, rOut * 2.0f).withCentre (c)); return p; }(), DropShadow (Colours::black.withAlpha (0.25f), 8, { 0, 2 }));
 
     for (int ring = 0; ring < 2; ++ring)
     {
@@ -583,7 +583,7 @@ void EazyKeysPanel::drawPianoCard (Graphics& g, Rectangle<float> r)
     auto kb = Rectangle<float> (r.getX() + 12.0f, r.getY() + 34.0f, r.getWidth() - 24.0f, 72.0f);
     Path outline;
     outline.addRoundedRectangle (kb, 4.0f);
-    DropShadow (Colours::black.withAlpha (0.2f), 6, { 0, 2 }).drawForPath (g, outline);
+    drawCachedShadow (g, outline, DropShadow (Colours::black.withAlpha (0.2f), 6, { 0, 2 }));
 
     const float w = kb.getWidth() / 14.0f;
     auto keyColour = [&] (int pc, bool black)

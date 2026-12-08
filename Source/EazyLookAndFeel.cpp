@@ -1,4 +1,5 @@
 #include "EazyLookAndFeel.h"
+#include <map>
 
 using namespace juce;
 
@@ -117,11 +118,44 @@ Font EazyLookAndFeel::font (float size, bool bold, float kerning)
     return f;
 }
 
+void drawCachedShadow (Graphics& g, const Path& path, const DropShadow& shadow)
+{
+    static std::map<String, Image> cache;
+
+    const float scale = jmax (0.25f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    const auto bounds = path.getBounds();
+    const auto area = bounds.expanded ((float) shadow.radius + (float) jmax (std::abs (shadow.offset.x), std::abs (shadow.offset.y)) + 2.0f)
+                            .getSmallestIntegerContainer();
+
+    const String key = String (path.toString().hashCode64()) + "|" + bounds.toString() + "|" + String (shadow.radius) + "|"
+                     + shadow.offset.toString() + "|" + shadow.colour.toString() + "|" + String (scale, 2);
+
+    auto it = cache.find (key);
+    if (it == cache.end())
+    {
+        if (cache.size() > 300)
+            cache.clear();
+
+        Image img (Image::ARGB, jmax (1, roundToInt ((float) area.getWidth() * scale)), jmax (1, roundToInt ((float) area.getHeight() * scale)), true);
+        {
+            Graphics ig (img);
+            ig.addTransform (AffineTransform::translation ((float) -area.getX(), (float) -area.getY()).scaled (scale));
+            shadow.drawForPath (ig, path);
+        }
+        it = cache.emplace (key, img).first;
+    }
+
+    // drawImage usa la opacidad del color actual: se fija a 1 para que la sombra salga completa
+    Graphics::ScopedSaveState state (g);
+    g.setOpacity (1.0f);
+    g.drawImageTransformed (it->second, AffineTransform::scale (1.0f / scale).translated ((float) area.getX(), (float) area.getY()));
+}
+
 void EazyLookAndFeel::drawCard (Graphics& g, Rectangle<float> r, const String& title)
 {
     Path p;
     p.addRoundedRectangle (r, 10.0f);
-    DropShadow (Colours::black.withAlpha (0.16f), 16, { 0, 5 }).drawForPath (g, p);
+    drawCachedShadow (g, p, DropShadow (Colours::black.withAlpha (0.16f), 16, { 0, 5 }));
 
     g.setGradientFill (ColourGradient (theme().cardTop, r.getX(), r.getY(), theme().cardBottom, r.getX(), r.getBottom(), false));
     g.fillPath (p);
@@ -198,7 +232,7 @@ void EazyLookAndFeel::drawRotarySlider (Graphics& g, int x, int y, int width, in
     auto body = Rectangle<float> (bodyR * 2.0f, bodyR * 2.0f).withCentre (centre);
     Path bodyPath;
     bodyPath.addEllipse (body);
-    DropShadow (Colours::black.withAlpha (0.45f), 10, { 0, 4 }).drawForPath (g, bodyPath);
+    drawCachedShadow (g, bodyPath, DropShadow (Colours::black.withAlpha (0.45f), 10, { 0, 4 }));
 
     g.setGradientFill (ColourGradient (theme().knobTop, body.getX(), body.getY(),
                                        theme().knobBottom, body.getRight(), body.getBottom(), false));
@@ -232,7 +266,7 @@ void EazyLookAndFeel::drawToggleButton (Graphics& g, ToggleButton& b, bool highl
 
     Path p;
     p.addRoundedRectangle (r, 7.0f);
-    DropShadow (Colours::black.withAlpha (0.5f), 8, { 0, 3 }).drawForPath (g, p);
+    drawCachedShadow (g, p, DropShadow (Colours::black.withAlpha (0.5f), 8, { 0, 3 }));
 
     const auto base = on ? theme().pink : theme().listenOff;
     g.setGradientFill (ColourGradient (base.brighter (0.25f), r.getX(), r.getY(), base.darker (0.25f), r.getX(), r.getBottom(), false));
