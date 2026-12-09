@@ -117,6 +117,14 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
         JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
+    juce_add_console_app(DropDemo PRODUCT_NAME "DropDemo")
+    target_sources(DropDemo PRIVATE tests/DropDemo.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
+                                    Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
+    target_include_directories(DropDemo PRIVATE Source)
+    target_compile_definitions(DropDemo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
+    target_link_libraries(DropDemo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+
     juce_add_console_app(Bench PRODUCT_NAME "Bench")
     target_sources(Bench PRIVATE tests/Bench.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
