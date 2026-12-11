@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.6.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,6 +67,14 @@ target_sources(EazyKeys PRIVATE
 
 target_include_directories(EazyKeys PRIVATE Source)
 
+# Versión de prueba de 14 días: cmake -DEAZY_TRIAL=ON. EAZY_BUY_URL = página de compra que abre el botón.
+option(EAZY_TRIAL "Build the 14-day trial edition" OFF)
+set(EAZY_BUY_URL "https://payhip.com" CACHE STRING "Store page opened by the trial's BUY button")
+if(EAZY_TRIAL)
+    target_compile_definitions(EazyKeys PUBLIC EAZY_TRIAL=1 EAZY_BUY_URL="${EAZY_BUY_URL}")
+    add_compile_definitions(EAZY_TRIAL=1 EAZY_BUY_URL="${EAZY_BUY_URL}")
+endif()
+
 target_compile_definitions(EazyKeys PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
@@ -106,7 +114,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Promo PRODUCT_NAME "Promo")
@@ -114,7 +122,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Promo PRIVATE Source)
     target_compile_definitions(Promo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(DropDemo PRODUCT_NAME "DropDemo")
@@ -122,7 +130,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(DropDemo PRIVATE Source)
     target_compile_definitions(DropDemo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
     target_link_libraries(DropDemo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Bench PRODUCT_NAME "Bench")
@@ -130,6 +138,6 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Bench PRIVATE Source)
     target_compile_definitions(Bench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.6.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
     target_link_libraries(Bench PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()

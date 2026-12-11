@@ -165,10 +165,56 @@ jobs:
           cd bundle
           if [ "$RUNNER_OS" == "Windows" ]; then 7z a -tzip "../$B.zip" "$B"; else ditto -c -k --keepParent "$B" "../$B.zip"; fi
 
+      # ---------- Versión de prueba (14 días) ----------
+      - name: Build trial edition
+        shell: bash
+        run: |
+          cmake -S . -B build-trial ${{ matrix.cmake_args }} -DEAZY_TRIAL=ON -DEAZY_BUY_URL="$(sed -n 's/^set(EAZY_BUY_URL "\([^"]*\)".*/\1/p' CMakeLists.txt)"
+          cmake --build build-trial --config Release --parallel 4
+
+      - name: Trial installer (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          A="build-trial/EazyKeys_artefacts/Release"
+          for b in "$A/VST3/Eazy Keys.vst3" "$A/AU/Eazy Keys.component" "$A/Standalone/Eazy Keys.app"; do
+            if [ -d "$b" ]; then codesign --force --deep --sign - "$b"; fi
+          done
+          mkdir -p trial_out
+          ./installer/macos/build_pkg.sh "${{ steps.version.outputs.version }}" "$A" \
+            "trial_out/EazyKeys-${{ steps.version.outputs.version }}-Trial-macOS-Installer.pkg"
+
+      - name: Trial installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $build = (Resolve-Path "build-trial\EazyKeys_artefacts\Release").Path
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}-Trial" "/DBuildDir=$build" "installer\windows\EazyKeys.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path trial_out | Out-Null
+          Move-Item "installer\windows\EazyKeys-*-Trial-Windows-Setup.exe" trial_out\
+
+      - name: Bundle trial (installer + guides)
+        shell: bash
+        run: |
+          B="EazyKeys-${{ steps.version.outputs.version }}-Trial-${{ matrix.name }}"
+          mkdir -p "bundle-trial/$B"
+          cp trial_out/* "bundle-trial/$B/"
+          cp installer/guide/pdf/*.pdf "bundle-trial/$B/"
+          cd bundle-trial
+          if [ "$RUNNER_OS" == "Windows" ]; then 7z a -tzip "../$B.zip" "$B"; else ditto -c -k --keepParent "$B" "../$B.zip"; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EazyKeys-${{ matrix.name }}-Trial
+          path: EazyKeys-*-Trial-${{ matrix.name }}.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: EazyKeys-${{ matrix.name }}-Download
-          path: EazyKeys-*-${{ matrix.name }}.zip
+          path: |
+            EazyKeys-*-${{ matrix.name }}.zip
+            !EazyKeys-*-Trial-*.zip
 
       - uses: actions/upload-artifact@v4
         with:

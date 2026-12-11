@@ -5,6 +5,7 @@
 #include "TempoDetector.h"
 #include "FileAnalyser.h"
 #include "EazyLink.h"
+#include "EazyTrial.h"
 
 class EazyKeysProcessor : public juce::AudioProcessor, private juce::Timer
 {
@@ -73,6 +74,7 @@ private:
 
     KeyDetector detector;
     EazyLink::Connection link;
+    bool trialLocked = false;
     TempoDetector tempo;
     std::atomic<double> hostBpm { 0.0 };
     std::atomic<float> tempoMultiplier { 1.0f }, fileTempoMultiplier { 1.0f };

@@ -11,6 +11,7 @@ EazyKeysProcessor::EazyKeysProcessor()
     memoryParam    = apvts.getRawParameterValue ("memory");
     thresholdParam = apvts.getRawParameterValue ("threshold");
     linkParam      = apvts.getRawParameterValue ("link");
+    trialLocked = EazyTrial::isLocked ("eazykeys"); // versión de prueba: se lee una vez, fuera del hilo de audio
     startTimer (250);
 }
 
@@ -22,7 +23,7 @@ EazyKeysProcessor::~EazyKeysProcessor()
 void EazyKeysProcessor::timerCallback()
 {
     const int channel = getLinkChannel();
-    if (channel < 1)
+    if (channel < 1 || trialLocked)
         return;
 
     const auto k = getResult();
@@ -132,7 +133,7 @@ void EazyKeysProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     const float db = juce::Decibels::gainToDecibels (peak, -100.0f);
     inputLevelDb = juce::jmax (db, inputLevelDb.load() - 1.5f);
 
-    if (detectParam->load() < 0.5f || numIn == 0)
+    if (detectParam->load() < 0.5f || numIn == 0 || trialLocked)
         return;
 
     detector.setMemorySeconds (memoryParam->load());
@@ -252,6 +253,8 @@ TempoDetector::Result EazyKeysProcessor::getTempoResult() const
 
 void EazyKeysProcessor::analyseFile (const juce::File& file)
 {
+    if (trialLocked)
+        return;
     fileTempoMultiplier = 1.0f;
     fileAnalyser.analyse (file);
     showFile = true;

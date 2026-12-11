@@ -839,10 +839,13 @@ void EazyKeysPanel::openFileChooser()
 
 //==============================================================================
 EazyKeysEditor::EazyKeysEditor (EazyKeysProcessor& p)
-    : AudioProcessorEditor (p), panel ((loadThemePreference(), p))
+    : AudioProcessorEditor (p), panel ((loadThemePreference(), p)),
+      trialOverlay ("eazykeys", "Eazy Keys", { 557.0f, 524.0f, 150.0f, 22.0f }, theme().pink)
 {
     addAndMakeVisible (panel);
     panel.setSize (EazyKeysPanel::baseWidth, EazyKeysPanel::baseHeight);
+    panel.addChildComponent (trialOverlay);
+    trialOverlay.setBounds (panel.getLocalBounds());
 
    #if JucePlugin_Build_Standalone
     // Programa sin DAW: JUCE silencia la entrada por defecto (para evitar acoples), pero Eazy Keys

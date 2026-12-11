@@ -144,3 +144,12 @@ cmake -S . -B build -DEAZYKEYS_BUILD_TESTS=ON && cmake --build build --config Re
 ## Licencia
 
 Código del plugin © 2026. Usa [JUCE](https://juce.com) (licencia AGPLv3 / comercial): para distribuir el plugin de forma cerrada necesitas una licencia de JUCE adecuada.
+
+## Versión de prueba (14 días) / 14-day trial
+
+Cada compilación genera también una edición de prueba (`*-Trial-*.zip`): es el plugin completo durante 14 días desde
+el primer uso; después deja pasar el audio sin procesar y muestra un aviso con el botón **BUY NOW / COMPRAR**, que
+abre la página de compra (`EAZY_BUY_URL` en `CMakeLists.txt`). Al instalar la versión completa encima, se sustituye.
+
+Every build also produces a trial edition (`*-Trial-*.zip`): the full plugin for 14 days from first use, then it
+passes audio through untouched and shows a notice with a **BUY NOW** button that opens the store page (`EAZY_BUY_URL`).

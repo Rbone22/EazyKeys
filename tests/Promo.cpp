@@ -75,6 +75,7 @@ int main (int argc, char** argv)
     long n = 0;
     const int frames = (int) (seconds * fps);
     const double silence = 0.6; // empieza vacío y "escucha"
+    std::vector<float> beat;     // audio del video (PROMO_WAV=archivo.wav para guardarlo)
 
     for (int f = 0; f < frames; ++f)
     {
@@ -90,6 +91,7 @@ int main (int argc, char** argv)
                 buf.setSample (0, i, v);
                 buf.setSample (1, i, v);
             }
+            for (int i = 0; i < len; ++i) beat.push_back (buf.getSample (0, i));
             proc.processBlock (buf, midi);
             n += len;
         }
@@ -100,6 +102,18 @@ int main (int argc, char** argv)
         out.deleteFile();
         juce::FileOutputStream os (out);
         juce::PNGImageFormat().writeImageToStream (img, os);
+    }
+    if (auto* wavPath = std::getenv ("PROMO_WAV"))
+    {
+        juce::File wf { juce::String (wavPath) };
+        wf.deleteFile();
+        juce::WavAudioFormat wav;
+        if (auto os = wf.createOutputStream())
+            if (std::unique_ptr<juce::AudioFormatWriter> w { wav.createWriterFor (os.release(), sr, 1, 24, {}, 0) })
+            {
+                const float* chans[1] = { beat.data() };
+                w->writeFromFloatArrays (chans, 1, (int) beat.size());
+            }
     }
     std::printf ("wrote %d frames\n", frames);
     return 0;
