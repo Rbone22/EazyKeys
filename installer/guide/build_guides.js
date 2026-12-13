@@ -1,4 +1,5 @@
 // Genera las guías de instalación en PDF (español e inglés) con ilustraciones.
+// Eazy Keys: node build_guides.js keys <version> img/keys-shot.png pdf  (img/ tiene los recortes MIDI y GUITAR)
 // Uso: node build_guides.js <tune|keys> <version> <capturaPlugin.png> <carpetaSalida>
 // Las ventanas del sistema son ilustraciones simplificadas, no capturas reales.
 const fs = require('fs');
@@ -20,9 +21,10 @@ const PRODUCTS = {
   keys: {
     name: 'Eazy Keys', file: 'EazyKeys', bold: 'KEYS', shotWidth: '82%',
     callouts: [
-      { n: 1, x: 11.5, y: 16.5 }, { n: 2, x: 55, y: 8.25 }, { n: 3, x: 49, y: 38.1 }, { n: 4, x: 74.3, y: 38.1 },
+      { n: 1, x: 11.5, y: 16.5 }, { n: 2, x: 55, y: 8.25 }, { n: 3, x: 41.3, y: 38.1 }, { n: 4, x: 74.3, y: 38.1 },
       { n: 5, x: 26, y: 45.5 }, { n: 6, x: 41.5, y: 54.2 }, { n: 7, x: 72.5, y: 45.5 }, { n: 8, x: 94.4, y: 23.3 },
-      { n: 9, x: 87.8, y: 49.6 }, { n: 10, x: 95.5, y: 60.6 }, { n: 11, x: 57.5, y: 73.8 },
+      { n: 9, x: 87.8, y: 49.6 }, { n: 10, x: 95.5, y: 60.6 }, { n: 11, x: 44.6, y: 74.1 },
+      { n: 12, x: 6.2, y: 93.2 }, { n: 13, x: 44.6, y: 93.2 },
     ],
   },
 };
@@ -33,7 +35,7 @@ const T = {
     illustrative: 'Imagen ilustrativa: el aspecto puede variar según la versión de tu sistema.',
     coverSub: (p) => `Todo lo que necesitas para instalar ${p} en Windows o Mac y abrirlo en tu programa de música, paso a paso.`,
     contents: 'Contenido',
-    toc: ['Antes de empezar', 'Instalar en Windows', 'Instalar en Mac', 'Abrir el plugin en tu DAW', 'Conoce el plugin', 'Problemas frecuentes'],
+    toc: ['Antes de empezar', 'Instalar en Windows', 'Instalar en Mac', 'Abrir el plugin en tu DAW', 'Conoce el plugin', 'Acordes a MIDI y guitarra', 'Problemas frecuentes'],
     before: 'Antes de empezar',
     req: 'Necesitas',
     reqList: ['Windows 10 u 11 (64 bits) o macOS 10.13 o posterior (Apple Silicon o Intel).', 'Un programa de música (DAW) compatible con VST3: FL Studio, Cubase, Ableton Live, Studio One, Reaper, Bitwig… o Logic Pro / GarageBand (Audio Unit, Mac).', 'Unos 50 MB libres.'],
@@ -72,16 +74,37 @@ const T = {
     knowTitle: 'Conoce el plugin',
     calloutText: {
       tune: ['<b>Pantalla</b>: nota que cantas, medidor de afinación y gráfica en tiempo real.', '<b>LINK</b>: recibe la tonalidad de Eazy Keys (pon ambos en el mismo canal A–D).', '<b>KEY</b>: tonalidad y escala a mano (MAJOR, MINOR o CHROM).', '<b>RETUNE</b>: velocidad. 0 ms = efecto robot; 20–60 ms = natural.', '<b>HUMANIZE</b>: conserva el vibrato en notas largas.', '<b>MIX</b>: 0 % = voz original, 100 % = voz afinada.', '<b>TUNE</b>: enciende o apaga la corrección.', '<b>PRESET</b>: estilos listos (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: tu tipo de voz (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: notas de la escala y la nota que cantas.'],
-      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>OPEN</b>: analiza un archivo (también puedes arrastrarlo).', '<b>KEY WHEEL</b>: círculo de quintas; se ilumina la tonalidad y las que combinan con ella.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.', '<b>SCALE PIANO</b>: notas de la escala, tónica, notas que suenan (puntos) y acordes de la tonalidad.'],
+      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>LIVE / OPEN</b>: escucha en vivo o analiza un archivo (también puedes arrastrarlo).', '<b>KEY WHEEL</b>: círculo de quintas; se ilumina la tonalidad y las que combinan con ella.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.', '<b>SCALE / MIDI / GUITAR</b>: piano de la escala, acordes del sample en MIDI o en guitarra.', '<b>DRAG MIDI</b>: arrastra los acordes al piano roll de tu DAW.', '<b>EXPORT</b>: guarda los acordes como archivo .mid.'],
     },
     quickTitle: 'En 3 pasos',
     quick: {
       tune: ['Pon <b>Eazy Tune</b> en la pista de voz.', 'Elige tu <b>VOICE</b> y un <b>PRESET</b> (empieza con Pop Vocal).', 'Con Eazy Keys en el beat y ambos en <b>LINK A</b>, la tonalidad se ajusta sola.'],
       keys: ['Pon <b>Eazy Keys</b> en el beat o en el master.', 'Dale a <b>Play</b>: en segundos verás la tonalidad y el BPM.', 'Deja <b>LINK A</b> encendido para enviar la tonalidad a Eazy Tune.'],
     },
+    chords: {
+      title: 'Acordes a MIDI y guitarra',
+      intro: 'Eazy Keys saca los <b>acordes de cualquier sample o loop</b> (aunque tenga batería o 808) y te los da en MIDI para tu piano roll, o en diagramas de guitarra para tocarlos.',
+      steps: [
+        ['Analiza un archivo', 'Pulsa <b>OPEN</b> o arrastra tu sample (WAV, MP3, AIFF, FLAC…) encima del plugin. Los acordes salen del análisis de archivo, no de la entrada en vivo.'],
+        ['Pestaña MIDI', 'Verás la progresión (por ejemplo <b>Am F C G</b>) en un mini piano roll, alineada al BPM detectado: cuántos acordes y cuántos compases dura.'],
+        ['Arrástralo a tu DAW', 'Mantén pulsado <b>DRAG MIDI</b> y suéltalo en tu programa, o pulsa <b>EXPORT</b> para guardar el archivo <b>.mid</b> donde quieras.'],
+      ],
+      midiCap: 'Pestaña MIDI: cada bloque es un acorde, con las notas que se exportan.',
+      dawsTitle: 'Dónde soltar el MIDI',
+      daws: [
+        ['FL Studio', 'Suéltalo en el <b>Channel Rack</b> sobre un instrumento, o en el <b>Playlist</b>. Ábrelo con el <b>Piano roll</b>.'],
+        ['Ableton Live', 'Suéltalo en una <b>pista MIDI</b> (Session o Arrangement): se crea un clip con los acordes.'],
+        ['Logic Pro', 'Suéltalo en una pista de <b>Software Instrument</b>; ábrelo en el <b>Piano Roll</b>.'],
+        ['Otros DAW', 'Cubase, Studio One, Reaper, Bitwig…: arrastra a una pista MIDI o importa el archivo de <b>EXPORT</b>.'],
+      ],
+      guitarTitle: 'Pestaña GUITAR',
+      guitarText: 'Muestra solo los acordes (sin la escala) como diagramas para tocarlos. Las líneas verticales son las cuerdas (6.ª grave a la izquierda) y las horizontales los trastes. <b>Punto de color</b> = tónica del acorde; <b>x</b> = no tocar esa cuerda; <b>o</b> = cuerda al aire; la barra es una <b>cejilla</b> y <b>3fr</b>, <b>5fr</b>… indica el traste donde empieza.',
+      guitarCap: 'Pestaña GUITAR: hasta 6 acordes diferentes de la progresión.',
+      tip: 'Consejo: el MIDI viene a 960 PPQ con el tempo del sample, así que encaja directo en tu proyecto si el BPM coincide.',
+    },
     faqTitle: 'Problemas frecuentes',
     faq: (p, f) => [
-      ...(p === 'Eazy Keys' ? [['¿Puedo usar Eazy Keys sin DAW?', 'Sí. Ábrelo como programa desde el <b>menú Inicio</b> (Windows) o la carpeta <b>Aplicaciones</b> (Mac). Arrastra un archivo de audio encima, o pulsa <b>Options → Audio/MIDI Settings</b> y elige tu micrófono o interfaz como entrada. Para analizar lo que suena en la computadora (YouTube, Spotify…) instala un cable de audio virtual gratuito (<b>VB-Cable</b> en Windows, <b>BlackHole</b> en Mac) y elígelo como entrada.']] : []),
+      ...(p === 'Eazy Keys' ? [['¿Puedo usar Eazy Keys sin DAW?', 'Sí. Ábrelo como programa desde el <b>menú Inicio</b> (Windows) o la carpeta <b>Aplicaciones</b> (Mac). Arrastra un archivo de audio encima, o pulsa <b>Options → Audio/MIDI Settings</b> y elige tu micrófono o interfaz como entrada. Para analizar lo que suena en la computadora (YouTube, Spotify…) instala un cable de audio virtual gratuito (<b>VB-Cable</b> en Windows, <b>BlackHole</b> en Mac) y elígelo como entrada.'], ['No veo acordes en la pestaña MIDI o GUITAR', 'Los acordes se sacan al <b>analizar un archivo</b> (OPEN o arrastrándolo). Si el sample no tiene armonía (solo batería, o una sola nota) no habrá acordes. Si el BPM sale al doble o a la mitad, corrígelo con <b>÷2 / ×2</b> antes de arrastrar el MIDI.']] : []),
       ['El plugin no aparece en mi DAW', `Haz un escaneo de plugins (página anterior) y reinicia el programa. Comprueba que tu DAW sea de <b>64 bits</b> y compatible con <b>VST3</b> (o AU en Logic).`],
       ['En Mac, el DAW dice que el plugin está dañado o no lo carga', 'Abre la app <b>Terminal</b>, pega este comando, pulsa Intro y escribe tu contraseña (no se ve mientras escribes):', true],
       ['Eazy Tune no recibe la tonalidad de Eazy Keys', 'Los dos deben estar en el <b>mismo canal LINK</b> (A, B, C o D) y Eazy Keys debe estar sonando. En programas con "sandbox" como GarageBand, elige la tonalidad a mano.'],
@@ -94,7 +117,7 @@ const T = {
     illustrative: 'Illustration: the exact look may vary with your system version.',
     coverSub: (p) => `Everything you need to install ${p} on Windows or Mac and open it in your music software, step by step.`,
     contents: 'Contents',
-    toc: ['Before you start', 'Install on Windows', 'Install on Mac', 'Open the plugin in your DAW', 'Get to know the plugin', 'Troubleshooting'],
+    toc: ['Before you start', 'Install on Windows', 'Install on Mac', 'Open the plugin in your DAW', 'Get to know the plugin', 'Chords to MIDI and guitar', 'Troubleshooting'],
     before: 'Before you start',
     req: 'You need',
     reqList: ['Windows 10 or 11 (64-bit) or macOS 10.13 or later (Apple Silicon or Intel).', 'A music program (DAW) that supports VST3: FL Studio, Cubase, Ableton Live, Studio One, Reaper, Bitwig… or Logic Pro / GarageBand (Audio Unit, Mac).', 'About 50 MB of free space.'],
@@ -133,16 +156,37 @@ const T = {
     knowTitle: 'Get to know the plugin',
     calloutText: {
       tune: ['<b>Display</b>: the note you sing, tuning meter and live pitch graph.', '<b>LINK</b>: receives the key from Eazy Keys (put both on the same channel A–D).', '<b>KEY</b>: set key and scale by hand (MAJOR, MINOR or CHROM).', '<b>RETUNE</b>: speed. 0 ms = robot effect; 20–60 ms = natural.', '<b>HUMANIZE</b>: keeps the vibrato on long notes.', '<b>MIX</b>: 0 % = original voice, 100 % = tuned voice.', '<b>TUNE</b>: turns correction on or off.', '<b>PRESET</b>: ready-made styles (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: your voice type (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: scale notes and the note you are singing.'],
-      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>OPEN</b>: analyse a file (you can also drag & drop it).', '<b>KEY WHEEL</b>: circle of fifths; the song key and the keys that mix with it light up.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.', '<b>SCALE PIANO</b>: scale notes, tonic, notes playing now (dots) and the chords of the key.'],
+      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>LIVE / OPEN</b>: listen live or analyse a file (you can also drag & drop it).', '<b>KEY WHEEL</b>: circle of fifths; the song key and the keys that mix with it light up.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.', '<b>SCALE / MIDI / GUITAR</b>: scale piano, or the sample\'s chords as MIDI or guitar shapes.', '<b>DRAG MIDI</b>: drag the chords into your DAW\'s piano roll.', '<b>EXPORT</b>: save the chords as a .mid file.'],
     },
     quickTitle: 'In 3 steps',
     quick: {
       tune: ['Put <b>Eazy Tune</b> on your vocal track.', 'Pick your <b>VOICE</b> and a <b>PRESET</b> (start with Pop Vocal).', 'With Eazy Keys on the beat and both on <b>LINK A</b>, the key follows automatically.'],
       keys: ['Put <b>Eazy Keys</b> on the beat or the master bus.', 'Press <b>Play</b>: within seconds you see the key and BPM.', 'Keep <b>LINK A</b> on to send the key to Eazy Tune.'],
     },
+    chords: {
+      title: 'Chords to MIDI and guitar',
+      intro: 'Eazy Keys pulls the <b>chords out of any sample or loop</b> (even with drums or 808) and gives them to you as MIDI for your piano roll, or as guitar shapes to play them.',
+      steps: [
+        ['Analyse a file', 'Click <b>OPEN</b> or drop your sample (WAV, MP3, AIFF, FLAC…) onto the plugin. Chords come from file analysis, not from the live input.'],
+        ['MIDI tab', 'You see the progression (for example <b>Am F C G</b>) in a mini piano roll, aligned to the detected BPM: how many chords and how many bars.'],
+        ['Drag it into your DAW', 'Hold <b>DRAG MIDI</b> and drop it into your DAW, or click <b>EXPORT</b> to save the <b>.mid</b> file wherever you want.'],
+      ],
+      midiCap: 'MIDI tab: each block is one chord, with the notes that get exported.',
+      dawsTitle: 'Where to drop the MIDI',
+      daws: [
+        ['FL Studio', 'Drop it on an instrument in the <b>Channel Rack</b>, or in the <b>Playlist</b>. Open it in the <b>Piano roll</b>.'],
+        ['Ableton Live', 'Drop it on a <b>MIDI track</b> (Session or Arrangement): a clip with the chords is created.'],
+        ['Logic Pro', 'Drop it on a <b>Software Instrument</b> track; open it in the <b>Piano Roll</b>.'],
+        ['Other DAWs', 'Cubase, Studio One, Reaper, Bitwig…: drag to a MIDI track or import the file from <b>EXPORT</b>.'],
+      ],
+      guitarTitle: 'GUITAR tab',
+      guitarText: 'Shows only the chords (not the scale) as diagrams you can play. Vertical lines are the strings (low E on the left) and horizontal lines are the frets. <b>Coloured dot</b> = the chord\'s root; <b>x</b> = don\'t play that string; <b>o</b> = open string; the bar is a <b>barre</b> and <b>3fr</b>, <b>5fr</b>… marks the fret it starts on.',
+      guitarCap: 'GUITAR tab: up to 6 different chords from the progression.',
+      tip: 'Tip: the MIDI is 960 PPQ with the sample\'s tempo, so it drops straight into your project when the BPM matches.',
+    },
     faqTitle: 'Troubleshooting',
     faq: (p) => [
-      ...(p === 'Eazy Keys' ? [['Can I use Eazy Keys without a DAW?', 'Yes. Open it as an app from the <b>Start menu</b> (Windows) or the <b>Applications</b> folder (Mac). Drag an audio file onto it, or click <b>Options → Audio/MIDI Settings</b> and choose your microphone or audio interface as the input. To analyse what your computer is playing (YouTube, Spotify…) install a free virtual audio cable (<b>VB-Cable</b> on Windows, <b>BlackHole</b> on Mac) and select it as the input.']] : []),
+      ...(p === 'Eazy Keys' ? [['Can I use Eazy Keys without a DAW?', 'Yes. Open it as an app from the <b>Start menu</b> (Windows) or the <b>Applications</b> folder (Mac). Drag an audio file onto it, or click <b>Options → Audio/MIDI Settings</b> and choose your microphone or audio interface as the input. To analyse what your computer is playing (YouTube, Spotify…) install a free virtual audio cable (<b>VB-Cable</b> on Windows, <b>BlackHole</b> on Mac) and select it as the input.'], ['I don\'t see chords in the MIDI or GUITAR tab', 'Chords are extracted when you <b>analyse a file</b> (OPEN or drag & drop). If the sample has no harmony (drums only, or a single note) there are no chords. If the BPM shows double or half, fix it with <b>÷2 / ×2</b> before dragging the MIDI.']] : []),
       ['The plugin doesn\'t show up in my DAW', 'Rescan your plugins (previous page) and restart the program. Make sure your DAW is <b>64-bit</b> and supports <b>VST3</b> (or AU in Logic).'],
       ['On Mac, the DAW says the plugin is damaged or won\'t load it', 'Open the <b>Terminal</b> app, paste this command, press Return and type your password (it stays hidden while you type):', true],
       ['Eazy Tune doesn\'t receive the key from Eazy Keys', 'Both must be on the <b>same LINK channel</b> (A, B, C or D) and Eazy Keys must be playing. In sandboxed hosts such as GarageBand, set the key by hand.'],
@@ -226,7 +270,24 @@ function annotated(p, L, shotUri) {
 }
 
 // ---------- Documento ----------
-function build(L, p, shotUri) {
+function chordsPage(L, p, img) {
+  const C = L.chords;
+  return `<section class="page cp">
+    <h1><small>6</small>${C.title}</h1>
+    <p>${C.intro}</p>
+    <div class="quick">${C.steps.map(([t, x], i) => `<div><div class="num">${i + 1}</div><h3>${t}</h3>${x}</div>`).join('')}</div>
+    <div class="crop"><img src="${img.midi}"></div><div class="ccap">${C.midiCap}</div>
+    <h2>${C.dawsTitle}</h2>
+    <div class="dgrid">${C.daws.map(([n, t]) => `<div><b>${n}</b><p>${t}</p></div>`).join('')}</div>
+    <h2>${C.guitarTitle}</h2>
+    <p>${C.guitarText}</p>
+    <div class="crop"><img src="${img.guitar}"></div><div class="ccap">${C.guitarCap}</div>
+    <div class="note" style="margin-top:3mm">${C.tip}</div>
+    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>7</span></div>
+  </section>`;
+}
+
+function build(L, p, shotUri, img) {
   const key = p === PRODUCTS.tune ? 'tune' : 'keys';
   const cat = key === 'tune' ? 'Pitch Shift' : 'Analyzer';
   const step = (n, title, text, fig) => `<div class="step"><div class="num">${n}</div><div class="st"><h3>${title}</h3><p>${text}</p></div>${fig ? `<div class="fig">${fig}<div class="cap">${L.illustrative}</div></div>` : ''}</div>`;
@@ -314,7 +375,15 @@ function build(L, p, shotUri) {
   .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 3mm; }
   .quick > div { background: #fff; border: 1px solid #ece8f1; border-radius: 3mm; padding: 3.5mm; font-size: 9pt; }
   .quick .num { margin-bottom: 2mm; width: 7mm; height: 7mm; font-size: 9pt; }
-  .faq { background: #fff; border: 1px solid #ece8f1; border-radius: 3mm; padding: 4mm 5mm; margin-bottom: 3.5mm; }
+  .faq { background: #fff; border: 1px solid #ece8f1; border-radius: 3mm; padding: 3.5mm 5mm; margin-bottom: 3mm; }
+  .crop { border-radius: 2.5mm; overflow: hidden; box-shadow: 0 1.5mm 4mm rgba(0,0,0,.18); margin-top: 2mm; width: 56%; margin-left: auto; margin-right: auto; }
+  .crop img { width: 100%; display: block; }
+  .ccap { font-size: 7.5pt; color: #8f8a99; text-align: center; margin-top: 1.2mm; }
+  .quick h3 { font-size: 9.5pt; }
+  .dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+  .dgrid > div { background: #fff; border: 1px solid #ece8f1; border-radius: 3mm; padding: 2.5mm 3.5mm; font-size: 9pt; }
+  .dgrid p { margin: .5mm 0 0; color: #555; }
+  .cp h2 { margin: 4mm 0 2mm; } .cp .quick { margin-top: 2mm; }
   .thanks { margin-top: 6mm; text-align: center; font-weight: 700; color: #ff4f8b; letter-spacing: .05em; }
   </style></head><body>
 
@@ -323,7 +392,7 @@ function build(L, p, shotUri) {
     <div class="tag">EAZY AUDIO · v${version}</div>
     <div class="doc">${L.docTitle}</div>
     <p>${L.coverSub(p.name)}</p>
-    <div class="toc">${L.toc.map((t, i) => `<div><span>${i + 1}</span>${t}</div>`).join('')}</div>
+    <div class="toc">${L.toc.filter((t) => key === 'keys' || t !== L.chords.title).map((t, i) => `<div><span>${i + 1}</span>${t}</div>`).join('')}</div>
   </div>
   <div class="hero"><img src="${shotUri}"></div>
   <div class="foot"><span>EAZY AUDIO</span><span>${p.name} ${version}</span></div></section>
@@ -375,23 +444,30 @@ function build(L, p, shotUri) {
     <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>6</span></div>
   </section>
 
+  ${img ? chordsPage(L, p, img) : ''}
+
   <section class="page">
-    <h1><small>6</small>${L.faqTitle}</h1>
+    <h1><small>${img ? 7 : 6}</small>${L.faqTitle}</h1>
     ${faq}
     <div class="thanks">${L.thanks}</div>
-    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>7</span></div>
+    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>${img ? 8 : 7}</span></div>
   </section>
   </body></html>`;
 }
 
 (async () => {
   const p = PRODUCTS[productId];
-  const shotUri = 'data:image/png;base64,' + fs.readFileSync(shotPath).toString('base64');
+  const uri = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+  const shotUri = uri(shotPath);
+  // Página de acordes (solo Eazy Keys): recortes de las pestañas MIDI y GUITAR
+  const imgDir = path.join(__dirname, 'img');
+  const img = productId === 'keys' && fs.existsSync(path.join(imgDir, 'keys-midi-card.png'))
+    ? { midi: uri(path.join(imgDir, 'keys-midi-card.png')), guitar: uri(path.join(imgDir, 'keys-guitar-card.png')) } : null;
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage();
   for (const L of [T.es, T.en]) {
-    await page.setContent(build(L, p, shotUri), { waitUntil: 'load' });
+    await page.setContent(build(L, p, shotUri, img), { waitUntil: 'load' });
     const out = path.join(outDir, `${p.file}-${L.fileSuffix}.pdf`);
     await page.pdf({ path: out, format: 'A4', printBackground: true, preferCSSPageSize: true });
     if (process.env.GUIDE_PNG) await page.screenshot({ path: out.replace('.pdf', '.png'), fullPage: true });
