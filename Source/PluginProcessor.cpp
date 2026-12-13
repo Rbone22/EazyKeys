@@ -179,6 +179,7 @@ void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
         state.setProperty ("fileBpm", ft.bpm, nullptr);
         state.setProperty ("fileBpmConfidence", ft.confidence, nullptr);
         state.setProperty ("fileBpmMultiplier", fileTempoMultiplier.load(), nullptr);
+        state.setProperty ("fileChords", ChordDetector::serialise (fileAnalyser.getChords()), nullptr);
     }
 
     if (auto xml = state.createXml())
@@ -221,7 +222,8 @@ void EazyKeysProcessor::setStateInformation (const void* data, int sizeInBytes)
         ft.confidence = (float) state.getProperty ("fileBpmConfidence", 0.0f);
         ft.progress = 1.0f;
 
-        fileAnalyser.restore (state.getProperty ("fileName", "").toString(), (double) state.getProperty ("fileSeconds", 0.0), fk, ft);
+        fileAnalyser.restore (state.getProperty ("fileName", "").toString(), (double) state.getProperty ("fileSeconds", 0.0), fk, ft,
+                              ChordDetector::deserialise (state.getProperty ("fileChords", "").toString()));
         fileTempoMultiplier = juce::jlimit (0.25f, 4.0f, (float) state.getProperty ("fileBpmMultiplier", 1.0f));
         showFile = true;
     }
@@ -274,4 +276,43 @@ juce::AudioProcessorEditor* EazyKeysProcessor::createEditor()
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new EazyKeysProcessor();
+}
+
+std::vector<ChordDetector::Chord> EazyKeysProcessor::getFileChords (float& bpmOut) const
+{
+    const auto t = fileAnalyser.getTempo();
+    const float m = fileTempoMultiplier.load();
+    bpmOut = (t.valid ? t.bpm : 120.0f) * m;
+    auto chords = fileAnalyser.getChords();
+    for (auto& c : chords) { c.startBeat *= m; c.lengthBeats *= m; }
+    return chords;
+}
+
+juce::File EazyKeysProcessor::writeChordsMidi (const juce::File& dest) const
+{
+    float bpm = 120.0f;
+    const auto chords = getFileChords (bpm);
+    if (chords.empty())
+        return {};
+
+    juce::File out = dest;
+    if (out == juce::File())
+    {
+        // Nombre útil al soltarlo en el DAW: "<sample> - Chords Am F C G 95bpm.mid"
+        juce::StringArray names;
+        const auto k = fileAnalyser.getKey();
+        const bool flats = k.valid && KeyDetector::keyPrefersFlats (k.tonic, k.minor);
+        for (auto& c : chords) { if (names.size() >= 6) break; if (names.isEmpty() || names[names.size() - 1] != c.name (flats)) names.add (c.name (flats)); }
+        auto base = juce::File::createLegalFileName (fileAnalyser.getFile().getFileNameWithoutExtension()
+                                                     + " - Chords " + names.joinIntoString (" ").replace ("/", "-")
+                                                     + " " + juce::String (juce::roundToInt (bpm)) + "bpm");
+        auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Eazy Keys MIDI");
+        dir.createDirectory();
+        out = dir.getChildFile (base.substring (0, 120) + ".mid");
+    }
+    out.deleteFile();
+    juce::FileOutputStream os (out);
+    if (! os.openedOk() || ! ChordDetector::toMidiFile (chords, bpm).writeTo (os))
+        return {};
+    return out;
 }

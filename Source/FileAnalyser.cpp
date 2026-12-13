@@ -19,6 +19,8 @@ void FileAnalyser::analyse (const juce::File& file)
         durationSeconds = 0.0;
         keyResult = {};
         tempoResult = {};
+        chordResult.clear();
+        analysedFile = file;
     }
     progress = 0.0f;
     state = State::running;
@@ -33,7 +35,8 @@ void FileAnalyser::clear()
 }
 
 void FileAnalyser::restore (const juce::String& name, double seconds,
-                            const KeyDetector::Result& key, const TempoDetector::Result& tempo)
+                            const KeyDetector::Result& key, const TempoDetector::Result& tempo,
+                            const std::vector<ChordDetector::Chord>& chords)
 {
     stopThread (4000);
     const juce::ScopedLock sl (lock);
@@ -41,6 +44,7 @@ void FileAnalyser::restore (const juce::String& name, double seconds,
     durationSeconds = seconds;
     keyResult = key;
     tempoResult = tempo;
+    chordResult = chords;
     progress = 1.0f;
     state = State::done;
 }
@@ -49,6 +53,8 @@ juce::String FileAnalyser::getFileName() const            { const juce::ScopedLo
 double FileAnalyser::getDurationSeconds() const           { const juce::ScopedLock sl (lock); return durationSeconds; }
 KeyDetector::Result FileAnalyser::getKey() const          { const juce::ScopedLock sl (lock); return keyResult; }
 TempoDetector::Result FileAnalyser::getTempo() const      { const juce::ScopedLock sl (lock); return tempoResult; }
+std::vector<ChordDetector::Chord> FileAnalyser::getChords() const { const juce::ScopedLock sl (lock); return chordResult; }
+juce::File FileAnalyser::getFile() const                  { const juce::ScopedLock sl (lock); return analysedFile; }
 
 void FileAnalyser::run()
 {
@@ -78,6 +84,8 @@ void FileAnalyser::run()
     auto tempo = std::make_unique<TempoDetector>();
     key->prepare (sr);
     tempo->prepare (sr);
+    auto chords = std::make_unique<ChordDetector>();
+    chords->prepare (sr);
     key->setMemorySeconds (120.0f);   // infinito: todo el archivo cuenta igual
     tempo->setMemorySeconds (120.0f);
     key->setThresholdDb (-60.0f);
@@ -97,6 +105,8 @@ void FileAnalyser::run()
 
         key->process (buffer.getArrayOfReadPointers(), numChannels, n);
         tempo->process (buffer.getArrayOfReadPointers(), numChannels, n);
+        if (processed < fileLength)   // acordes: solo la primera pasada (sin repetir el loop)
+            chords->process (buffer.getArrayOfReadPointers(), numChannels, n);
 
         processed += n;
         filePos += n;
@@ -110,6 +120,12 @@ void FileAnalyser::run()
         const juce::ScopedLock sl (lock);
         keyResult = key->getResult();
         tempoResult = tempo->getResult();
+    }
+    {
+        auto list = chords->finish (tempoResult.valid ? tempoResult.bpm : 120.0f, keyResult.tuningCents,
+                                    keyResult.tonic, keyResult.minor, keyResult.valid);
+        const juce::ScopedLock sl (lock);
+        chordResult = std::move (list);
     }
     progress = 1.0f;
     state = State::done;

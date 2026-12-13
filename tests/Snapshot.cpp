@@ -54,8 +54,12 @@ int main (int argc, char** argv)
             wav.setSample (0, i, v); wav.setSample (1, i, v);
         }
         auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("My Beat (E minor 95).wav");
-        f.deleteFile();
+        // SNAP_FILE=<wav>: analiza ese archivo en vez del beat de ejemplo
+        if (auto* custom = std::getenv ("SNAP_FILE"))
+            f = juce::File (juce::String (custom));
+        else
         {
+            f.deleteFile();
             juce::WavAudioFormat fmt;
             std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (f), sr, 2, 24, {}, 0));
             w->writeFromAudioSampleBuffer (wav, 0, len);
@@ -65,6 +69,8 @@ int main (int argc, char** argv)
             juce::Thread::sleep (50);
         const auto k = proc.getResult();
         const auto t = proc.getTempoResult();
+        if (auto* midiOut = std::getenv ("SNAP_MIDI"))   // guarda también el MIDI de los acordes
+            std::printf ("MIDI: %s\n", proc.writeChordsMidi (juce::File (juce::String (midiOut))).getFullPathName().toRawUTF8());
         std::printf ("FILE: %s %s  %.2f BPM\n", KeyDetector::keyName (k.tonic, k.minor).toRawUTF8(),
                      KeyDetector::camelot (k.tonic, k.minor).toRawUTF8(), t.bpm);
     }

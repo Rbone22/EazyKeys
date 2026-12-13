@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-project(EazyKeys VERSION 1.7.0 LANGUAGES C CXX)
+project(EazyKeys VERSION 1.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -60,7 +60,7 @@ juce_add_plugin(EazyKeys
 target_sources(EazyKeys PRIVATE
     Source/KeyDetector.cpp
     Source/TempoDetector.cpp
-    Source/FileAnalyser.cpp
+    Source/FileAnalyser.cpp Source/ChordDetector.cpp
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/EazyLookAndFeel.cpp)
@@ -100,6 +100,12 @@ if(EAZYKEYS_BUILD_TESTS)
     target_compile_definitions(DetectorTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(DetectorTest PRIVATE juce::juce_dsp juce::juce_recommended_config_flags)
 
+    juce_add_console_app(ChordTest PRODUCT_NAME "ChordTest")
+    target_sources(ChordTest PRIVATE tests/ChordTest.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/ChordDetector.cpp)
+    target_include_directories(ChordTest PRIVATE Source)
+    target_compile_definitions(ChordTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1)
+    target_link_libraries(ChordTest PRIVATE juce::juce_audio_formats juce::juce_dsp juce::juce_events juce::juce_recommended_config_flags)
+
     juce_add_console_app(TempoTest PRODUCT_NAME "TempoTest")
     target_sources(TempoTest PRIVATE tests/TempoTest.cpp Source/TempoDetector.cpp)
     target_include_directories(TempoTest PRIVATE Source)
@@ -110,34 +116,34 @@ endif()
 option(EAZYKEYS_BUILD_SNAPSHOT "Build UI snapshot tool" OFF)
 if(EAZYKEYS_BUILD_SNAPSHOT)
     juce_add_console_app(Snapshot PRODUCT_NAME "Snapshot")
-    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
+    target_sources(Snapshot PRIVATE tests/Snapshot.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/ChordDetector.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Promo PRODUCT_NAME "Promo")
-    target_sources(Promo PRIVATE tests/Promo.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
+    target_sources(Promo PRIVATE tests/Promo.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/ChordDetector.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Promo PRIVATE Source)
     target_compile_definitions(Promo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(DropDemo PRODUCT_NAME "DropDemo")
-    target_sources(DropDemo PRIVATE tests/DropDemo.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
+    target_sources(DropDemo PRIVATE tests/DropDemo.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/ChordDetector.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(DropDemo PRIVATE Source)
     target_compile_definitions(DropDemo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
     target_link_libraries(DropDemo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Bench PRODUCT_NAME "Bench")
-    target_sources(Bench PRIVATE tests/Bench.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/PluginProcessor.cpp
+    target_sources(Bench PRIVATE tests/Bench.cpp Source/KeyDetector.cpp Source/TempoDetector.cpp Source/FileAnalyser.cpp Source/ChordDetector.cpp Source/PluginProcessor.cpp
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Bench PRIVATE Source)
     target_compile_definitions(Bench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.7.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
     target_link_libraries(Bench PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()

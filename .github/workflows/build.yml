@@ -69,6 +69,7 @@ jobs:
           EXT=""; [ "$RUNNER_OS" == "Windows" ] && EXT=".exe"
           ./build/DetectorTest_artefacts/Release/DetectorTest$EXT
           ./build/TempoTest_artefacts/Release/TempoTest$EXT
+          ./build/ChordTest_artefacts/Release/ChordTest$EXT
 
       - name: Ad-hoc code sign (macOS)
         if: runner.os == 'macOS'

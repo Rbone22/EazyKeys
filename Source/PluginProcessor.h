@@ -50,6 +50,11 @@ public:
     bool isShowingFile() const noexcept { return showFile.load(); }
     const FileAnalyser& getFileAnalyser() const noexcept { return fileAnalyser; }
 
+    /** Acordes del archivo al tempo mostrado (con la corrección ÷2 / ×2 aplicada). */
+    std::vector<ChordDetector::Chord> getFileChords (float& bpmOut) const;
+    /** Escribe la progresión en un .mid (en la carpeta temporal si dest no es válido) y lo devuelve. */
+    juce::File writeChordsMidi (const juce::File& dest = {}) const;
+
     /** Tempo del DAW (o <= 0 si el host no lo informa). */
     double getHostBpm() const noexcept { return hostBpm.load(); }
 

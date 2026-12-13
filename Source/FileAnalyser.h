@@ -3,6 +3,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include "KeyDetector.h"
 #include "TempoDetector.h"
+#include "ChordDetector.h"
 
 /**
     Analiza un archivo de audio completo en un hilo de fondo (tonalidad, afinación y BPM)
@@ -21,7 +22,8 @@ public:
 
     /** Restaura un resultado guardado en el proyecto. */
     void restore (const juce::String& name, double seconds,
-                  const KeyDetector::Result& key, const TempoDetector::Result& tempo);
+                  const KeyDetector::Result& key, const TempoDetector::Result& tempo,
+                  const std::vector<ChordDetector::Chord>& chords = {});
 
     State getState() const noexcept           { return state.load(); }
     float getProgress() const noexcept        { return progress.load(); }
@@ -30,6 +32,8 @@ public:
     double getDurationSeconds() const;
     KeyDetector::Result getKey() const;
     TempoDetector::Result getTempo() const;
+    std::vector<ChordDetector::Chord> getChords() const;   // posiciones en pulsos al BPM detectado
+    juce::File getFile() const;
 
     static bool isSupportedFile (const juce::String& path);
 
@@ -45,4 +49,6 @@ private:
     double durationSeconds = 0.0;
     KeyDetector::Result keyResult;
     TempoDetector::Result tempoResult;
+    std::vector<ChordDetector::Chord> chordResult;
+    juce::File analysedFile;
 };

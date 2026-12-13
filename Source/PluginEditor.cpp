@@ -144,6 +144,17 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     liveButton.onClick = [this] { processor.showLiveInput(); repaint(); };
     addAndMakeVisible (openButton);
     addChildComponent (liveButton);
+
+    // Acordes -> MIDI
+    viewButton.setTooltip ("Switch between the scale piano and the chords of the analysed sample.");
+    viewButton.onClick = [this] { chordsView = ! chordsView; repaint(); };
+    addAndMakeVisible (viewButton);
+    exportButton.setTooltip ("Save the chords as a MIDI file (.mid).");
+    exportButton.onClick = [this] { exportMidi(); };
+    addChildComponent (exportButton);
+    dragMidi.setTooltip ("Drag the chords as MIDI straight into FL Studio's piano roll, an Ableton track or any DAW.");
+    dragMidi.makeFile = [this] { return processor.writeChordsMidi(); };
+    addChildComponent (dragMidi);
     linkButton.setTooltip ("LINK: sends the detected key, tuning and BPM to Eazy Tune on channel A, B, C or D. Click to change, OFF = don't send.");
     linkButton.onClick = [this] { processor.cycleLinkChannel(); updateLinkButton(); };
     addAndMakeVisible (linkButton);
@@ -183,6 +194,10 @@ void EazyKeysPanel::resized()
     liveButton.setBounds (bar.removeFromRight (58.0f).toNearestInt());
     bar.removeFromRight (6.0f);
     linkButton.setBounds (bar.removeFromRight (70.0f).toNearestInt());
+
+    viewButton.setBounds (Rectangle<float> (pianoC.getRight() - 84.0f, pianoC.getY() + 7.0f, 74.0f, 20.0f).toNearestInt());
+    dragMidi.setBounds (Rectangle<float> (pianoC.getX() + 12.0f, pianoC.getBottom() - 40.0f, 170.0f, 30.0f).toNearestInt());
+    exportButton.setBounds (Rectangle<float> (pianoC.getX() + 190.0f, pianoC.getBottom() - 38.0f, 84.0f, 26.0f).toNearestInt());
 }
 
 void EazyKeysPanel::updateLinkButton()
@@ -231,6 +246,24 @@ void EazyKeysPanel::timerCallback()
             wheelLevel[i] += (target[i] - wheelLevel[i]) * 0.12f;
         validLevel += ((key.valid ? 1.0f : 0.0f) - validLevel) * 0.15f;
     }
+    {
+        // Acordes del archivo: al terminar un análisis nuevo se muestra la vista CHORDS
+        const auto& fa = processor.getFileAnalyser();
+        const bool ready = processor.isShowingFile() && fa.getState() == FileAnalyser::State::done;
+        const String id = ready ? fa.getFileName() + String (fa.getDurationSeconds()) + String (processor.getTempoMultiplier()) : String();
+        if (id != lastChordsId)
+        {
+            const bool newFile = ready && ! lastChordsId.startsWith (fa.getFileName());
+            lastChordsId = id;
+            chords = ready ? processor.getFileChords (chordsBpm) : std::vector<ChordDetector::Chord>();
+            if (newFile && ! chords.empty()) chordsView = true;
+        }
+        const bool showChordUi = chordsView && ! chords.empty();
+        dragMidi.setVisible (showChordUi);
+        dragMidi.setActive (showChordUi);
+        exportButton.setVisible (showChordUi);
+        viewButton.setButtonText (chordsView ? "SCALE" : "CHORDS");
+    }
     liveButton.setVisible (processor.isShowingFile());
     const auto linkBounds = sourceBar.reduced (4.0f).withTrimmedRight (liveButton.isVisible() ? 136.0f : 72.0f);
     linkButton.setBounds (linkBounds.withLeft (linkBounds.getRight() - 70.0f).toNearestInt());
@@ -254,7 +287,7 @@ void EazyKeysPanel::paint (Graphics& g)
     drawAnalysisCard (g, analysisC);
     drawTempoCard (g, tempoC);
     drawWheelCard (g, wheelC);
-    drawPianoCard (g, pianoC);
+    if (chordsView) drawChordsCard (g, pianoC); else drawPianoCard (g, pianoC);
     drawSidePanel (g, side);
 }
 
@@ -822,6 +855,146 @@ void EazyKeysPanel::filesDropped (const StringArray& files, int, int)
             break;
         }
     repaint();
+}
+
+void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
+{
+    const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
+    String title = "CHORDS";
+    if (! chords.empty())
+    {
+        StringArray names;   // la progresión (sin repetir el loop)
+        for (auto& c : chords)
+        {
+            if (names.size() >= 8) break;
+            const auto n = c.name (flats);
+            if (names.size() >= 2 && names[0] == n) break;
+            if (names.isEmpty() || names[names.size() - 1] != n) names.add (n);
+        }
+        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << names.joinIntoString ("  ");
+    }
+    EazyLookAndFeel::drawCard (g, r, title);
+
+    auto tl = Rectangle<float> (r.getX() + 12.0f, r.getY() + 32.0f, r.getWidth() - 24.0f, 72.0f);
+    g.setColour (theme().screen);
+    g.fillRoundedRectangle (tl, 6.0f);
+
+    if (chords.empty())
+    {
+        const auto& fa = processor.getFileAnalyser();
+        const bool running = processor.isShowingFile() && fa.getState() == FileAnalyser::State::running;
+        Path border;
+        border.addRoundedRectangle (tl.reduced (6.0f), 5.0f);
+        const float dashes[] = { 6.0f, 5.0f };
+        PathStrokeType (1.2f).createDashedStroke (border, border, dashes, 2);
+        g.setColour (theme().pink.withAlpha (0.45f));
+        g.fillPath (border);
+        drawText (g, running ? "finding the chords..." : "drop a sample or loop here", tl.withTrimmedBottom (22.0f).withTrimmedTop (8.0f),
+                  Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (13.0f, true));
+        drawText (g, "get its chords as MIDI for FL Studio, Ableton or any DAW", tl.withTrimmedTop (36.0f),
+                  Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (9.5f));
+        drawText (g, "chords appear when you analyse a file (OPEN or drag & drop)", Rectangle<float> (r.getX(), r.getBottom() - 38.0f, r.getWidth(), 22.0f),
+                  theme().textMid, EazyLookAndFeel::font (9.5f, true));
+        return;
+    }
+
+    // Ventana de tiempo: todo el sample (máx. 16 compases)
+    double endBeat = 0;
+    for (auto& c : chords) endBeat = jmax (endBeat, c.startBeat + c.lengthBeats);
+    endBeat = jmin (64.0, std::ceil (endBeat / 4.0) * 4.0);
+    const float x0 = tl.getX() + 4.0f, xw = tl.getWidth() - 8.0f;
+    auto xAt = [&] (double beat) { return x0 + (float) (beat / endBeat) * xw; };
+
+    for (int b = 0; b <= (int) endBeat; ++b)
+    {
+        const bool bar = b % 4 == 0;
+        g.setColour (Colours::white.withAlpha (bar ? 0.16f : 0.05f));
+        g.drawVerticalLine ((int) xAt (b), tl.getY() + 3.0f, tl.getBottom() - 3.0f);
+    }
+
+    const Colour cols[2] = { theme().pink, theme().cyan };
+    const auto voiced = ChordDetector::voicings (chords);
+    int idx = 0;
+    for (auto& c : chords)
+    {
+        const auto& notes = voiced[(size_t) idx];
+        if (c.startBeat >= endBeat) break;
+        auto blk = Rectangle<float> (xAt (c.startBeat), tl.getY() + 4.0f,
+                                     xAt (jmin (endBeat, c.startBeat + c.lengthBeats)) - xAt (c.startBeat), tl.getHeight() - 8.0f).reduced (1.0f, 0.0f);
+        const Colour col = cols[idx++ % 2];
+        g.setGradientFill (ColourGradient (col.withAlpha (0.42f), blk.getX(), blk.getY(), col.withAlpha (0.16f), blk.getX(), blk.getBottom(), false));
+        g.fillRoundedRectangle (blk, 4.0f);
+        g.setColour (col.withAlpha (0.85f));
+        g.drawRoundedRectangle (blk, 4.0f, 1.0f);
+
+        // Notas del acorde como en un piano roll (de E2 a C6)
+        auto notesArea = blk.withTrimmedTop (18.0f).reduced (3.0f, 3.0f);
+        for (int n : notes)
+        {
+            const float y = jmap ((float) n, 38.0f, 80.0f, notesArea.getBottom() - 2.0f, notesArea.getY());
+            g.setColour (Colours::white.withAlpha (0.85f));
+            g.fillRoundedRectangle (notesArea.getX(), y - 1.4f, notesArea.getWidth(), 2.8f, 1.2f);
+        }
+        if (blk.getWidth() > 18.0f)
+            drawText (g, c.name (flats), blk.withHeight (17.0f).reduced (2.0f, 0.0f), Colours::white,
+                      EazyLookAndFeel::font (blk.getWidth() > 44.0f ? 11.0f : 8.5f, true));
+    }
+
+    // Información a la derecha de los botones
+    double total = 0; for (auto& c : chords) total = jmax (total, c.startBeat + c.lengthBeats);
+    const String info = String (chords.size()) + (chords.size() == 1 ? " chord  " : " chords  ") + String (CharPointer_UTF8 ("\xc2\xb7")) + "  "
+                        + String (std::ceil (total / 4.0 - 0.01), 0) + " bars  " + String (CharPointer_UTF8 ("\xc2\xb7")) + "  "
+                        + String (chordsBpm, 1) + " BPM";
+    drawText (g, info, Rectangle<float> (r.getX() + 282.0f, r.getBottom() - 40.0f, r.getWidth() - 292.0f, 30.0f),
+              theme().textMid, EazyLookAndFeel::font (9.5f, true), Justification::centredRight);
+}
+
+void EazyKeysPanel::exportMidi()
+{
+    const auto temp = processor.writeChordsMidi();
+    if (! temp.existsAsFile())
+        return;
+    const auto start = File::getSpecialLocation (File::userDocumentsDirectory).getChildFile (temp.getFileName());
+    chooser = std::make_unique<FileChooser> ("Save the chords as MIDI", start, "*.mid");
+    chooser->launchAsync (FileBrowserComponent::saveMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::warnAboutOverwriting,
+                          [this] (const FileChooser& fc)
+                          {
+                              auto f = fc.getResult();
+                              if (f == File()) return;
+                              if (! f.hasFileExtension ("mid;midi")) f = f.withFileExtension ("mid");
+                              processor.writeChordsMidi (f);
+                          });
+}
+
+void MidiDragButton::paint (Graphics& g)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const float a = active ? 1.0f : 0.35f;
+    g.setGradientFill (ColourGradient (theme().pink.withMultipliedAlpha (a), r.getX(), r.getY(),
+                                       theme().orange.withMultipliedAlpha (a), r.getRight(), r.getBottom(), false));
+    g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+    if (hover && active)
+    {
+        g.setColour (Colours::white.withAlpha (0.18f));
+        g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+    }
+    // asa de arrastre (6 puntos)
+    g.setColour (Colours::white.withAlpha (0.9f * a));
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 2; ++j)
+            g.fillEllipse (r.getX() + 14.0f + (float) j * 5.0f, r.getCentreY() - 7.0f + (float) i * 5.5f, 2.6f, 2.6f);
+    g.setFont (EazyLookAndFeel::font (12.0f, true, 0.12f));
+    g.drawText ("DRAG MIDI", r.withTrimmedLeft (26.0f), Justification::centred);
+}
+
+void MidiDragButton::mouseDrag (const MouseEvent& e)
+{
+    if (! active || dragStarted || e.getDistanceFromDragStart() < 4 || makeFile == nullptr)
+        return;
+    dragStarted = true;
+    const auto f = makeFile();
+    if (f.existsAsFile())
+        DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
 }
 
 void EazyKeysPanel::openFileChooser()

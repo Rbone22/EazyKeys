@@ -21,6 +21,23 @@ private:
     int hover = -1;
 };
 
+/** Botón "DRAG MIDI": al arrastrarlo suelta el .mid de los acordes en el DAW (FL Studio, Ableton...). */
+class MidiDragButton : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    std::function<juce::File()> makeFile;
+    void setActive (bool a) { if (a != active) { active = a; repaint(); } }
+
+    void paint (juce::Graphics&) override;
+    void mouseEnter (const juce::MouseEvent&) override { hover = true; repaint(); }
+    void mouseExit (const juce::MouseEvent&) override  { hover = false; repaint(); }
+    void mouseDown (const juce::MouseEvent&) override  { dragStarted = false; }
+    void mouseDrag (const juce::MouseEvent&) override;
+
+private:
+    bool active = false, hover = false, dragStarted = false;
+};
+
 /** Contenido de la interfaz a tamaño base (720x600); el editor lo escala. */
 class EazyKeysPanel : public juce::Component,
                       public juce::FileDragAndDropTarget,
@@ -56,6 +73,8 @@ private:
     void openFileChooser();
     void drawWheelCard (juce::Graphics&, juce::Rectangle<float>);
     void drawPianoCard (juce::Graphics&, juce::Rectangle<float>);
+    void drawChordsCard (juce::Graphics&, juce::Rectangle<float>);
+    void exportMidi();
     static void drawText (juce::Graphics&, const juce::String&, juce::Rectangle<float>, juce::Colour, const juce::Font&,
                           juce::Justification = juce::Justification::centred);
 
@@ -68,6 +87,14 @@ private:
     juce::TextButton openButton { "OPEN" }, liveButton { "LIVE" }, linkButton { "LINK A" };
     std::unique_ptr<juce::FileChooser> chooser;
     bool dragging = false;
+
+    // Acordes del sample (vista CHORDS de la tarjeta del piano)
+    juce::TextButton viewButton { "CHORDS" }, exportButton { "EXPORT" };
+    MidiDragButton dragMidi;
+    bool chordsView = false;
+    juce::String lastChordsId;
+    std::vector<ChordDetector::Chord> chords;
+    float chordsBpm = 120.0f;
 
     juce::TextButton resetButton { "RESET" }, halfButton { juce::CharPointer_UTF8 ("\xc3\xb7" "2") }, doubleButton { juce::CharPointer_UTF8 ("\xc3\x97" "2") };
 

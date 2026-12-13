@@ -61,6 +61,21 @@ El botón **LINK A** (en la barra de origen) envía la tonalidad, la escala, la 
 
 ![Análisis de un archivo](docs/file-analysis.png)
 
+## Acordes a MIDI (FL Studio, Ableton y cualquier DAW)
+
+Suelta un sample, loop o canción en Eazy Keys (o pulsa **OPEN**): además de la tonalidad y el BPM, saca los
+**acordes** y los muestra en la tarjeta **CHORDS** como un piano roll (el botón **SCALE / CHORDS** cambia de vista).
+
+- **DRAG MIDI**: arrástralo directamente al piano roll de FL Studio, a una pista o clip de Ableton, o a cualquier DAW.
+- **EXPORT**: guarda la progresión como archivo `.mid`.
+
+El MIDI lleva el tempo detectado (y la corrección ÷2 / ×2), los acordes alineados a los pulsos, el bajo aparte y las
+voces enlazadas (cada acorde usa la inversión más cercana al anterior). Detecta mayores, menores, disminuidos,
+aumentados, sus2, sus4, 7, maj7 y m7, e inversiones (C/E). Se analizan los primeros 6 minutos del archivo.
+
+Drop a sample, loop or song on Eazy Keys: it also finds the **chords**. Drag **DRAG MIDI** into FL Studio's piano roll,
+an Ableton track or any DAW, or **EXPORT** a `.mid` file.
+
 ## Temas
 
 | Blush | Midnight |
