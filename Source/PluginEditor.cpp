@@ -152,7 +152,7 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     exportButton.setTooltip ("Save the chords as a MIDI file (.mid).");
     exportButton.onClick = [this] { exportMidi(); };
     addChildComponent (exportButton);
-    dragMidi.setTooltip ("Drag the chords as MIDI straight into FL Studio's piano roll, an Ableton track or any DAW.");
+    dragMidi.setTooltip ("Drag the chords as MIDI straight into FL Studio's piano roll, an Ableton track, a Logic Pro track or any DAW.");
     dragMidi.makeFile = [this] { return processor.writeChordsMidi(); };
     addChildComponent (dragMidi);
     linkButton.setTooltip ("LINK: sends the detected key, tuning and BPM to Eazy Tune on channel A, B, C or D. Click to change, OFF = don't send.");
@@ -891,7 +891,7 @@ void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
         g.fillPath (border);
         drawText (g, running ? "finding the chords..." : "drop a sample or loop here", tl.withTrimmedBottom (22.0f).withTrimmedTop (8.0f),
                   Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (13.0f, true));
-        drawText (g, "get its chords as MIDI for FL Studio, Ableton or any DAW", tl.withTrimmedTop (36.0f),
+        drawText (g, "get its chords as MIDI for FL Studio, Ableton, Logic Pro or any DAW", tl.withTrimmedTop (36.0f),
                   Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (9.5f));
         drawText (g, "chords appear when you analyse a file (OPEN or drag & drop)", Rectangle<float> (r.getX(), r.getBottom() - 38.0f, r.getWidth(), 22.0f),
                   theme().textMid, EazyLookAndFeel::font (9.5f, true));
