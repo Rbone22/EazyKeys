@@ -4,6 +4,7 @@
 #include <random>
 #include <juce_audio_formats/juce_audio_formats.h>
 #include "FileAnalyser.h"
+#include "GuitarChords.h"
 
 namespace
 {
@@ -128,6 +129,34 @@ int main()
     };
 
     int totalOk = 0, totalTriadOk = 0, totalN = 0, failures = 0;
+
+    // Diagramas de guitarra: las 108 formas deben sonar solo notas del acorde, con la tónica y la 3ª (o la sus)
+    {
+        int bad = 0;
+        for (int q = 0; q < ChordDetector::numQualities; ++q)
+            for (int root = 0; root < 12; ++root)
+            {
+                const auto shape = GuitarChords::shapeFor (root, q);
+                const auto pcs = GuitarChords::soundingPitchClasses (shape);
+                const auto iv = ChordDetector::intervals (q);
+                std::array<bool, 12> want {};
+                for (int i : iv) want[(size_t) ((root + i) % 12)] = true;
+                bool ok = pcs[(size_t) root] && pcs[(size_t) ((root + iv[1]) % 12)];
+                int maxFret = 0;
+                for (int pc = 0; pc < 12; ++pc) ok = ok && (! pcs[(size_t) pc] || want[(size_t) pc]);
+                for (int f : shape.frets) maxFret = std::max (maxFret, f);
+                ok = ok && maxFret <= 15;
+                if (! ok)
+                {
+                    ++bad;
+                    ChordDetector::Chord c; c.root = root; c.quality = q;
+                    std::printf ("FAIL guitarra %s\n", c.name().toRawUTF8());
+                }
+            }
+        std::printf ("%s guitarra: 108 formas, %d mal\n", bad == 0 ? "ok  " : "FAIL", bad);
+        failures += bad;
+    }
+
     for (auto& c : cases)
     {
         const auto audio = render (c);

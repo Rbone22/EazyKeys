@@ -64,7 +64,12 @@ El botón **LINK A** (en la barra de origen) envía la tonalidad, la escala, la 
 ## Acordes a MIDI (FL Studio, Ableton, Logic Pro y cualquier DAW)
 
 Suelta un sample, loop o canción en Eazy Keys (o pulsa **OPEN**): además de la tonalidad y el BPM, saca los
-**acordes** y los muestra en la tarjeta **CHORDS** como un piano roll (el botón **SCALE / CHORDS** cambia de vista).
+**acordes**. La tarjeta de abajo tiene tres pestañas:
+
+- **SCALE**: el piano y los acordes de la tonalidad (como antes).
+- **MIDI**: los acordes del sample como un piano roll, listos para arrastrar.
+- **GUITAR**: los acordes del sample como diagramas de guitarra (cejilla, cuerdas al aire o mudas, y la tónica
+  en color), para tocarlos o aprenderlos.
 
 - **DRAG MIDI**: arrástralo directamente al piano roll de FL Studio, a una pista o clip de Ableton, a una pista de Logic Pro, o a cualquier DAW.
 - **EXPORT**: guarda la progresión como archivo `.mid`.

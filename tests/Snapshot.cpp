@@ -78,6 +78,21 @@ int main (int argc, char** argv)
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
     if (argc > 2) setTheme (juce::String (argv[2]).getIntValue());
     juce::MessageManager::getInstance()->runDispatchLoopUntil (1500);
+    // SNAP_VIEW=SCALE|MIDI|GUITAR: pulsa esa pestaña de la tarjeta del piano
+    if (auto* view = std::getenv ("SNAP_VIEW"))
+    {
+        std::function<void (juce::Component&)> find = [&] (juce::Component& c)
+        {
+            for (auto* ch : c.getChildren())
+            {
+                if (auto* b = dynamic_cast<juce::TextButton*> (ch); b != nullptr && b->getButtonText() == juce::String (view))
+                    b->triggerClick();
+                find (*ch);
+            }
+        };
+        find (*ed);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (600);
+    }
     auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f);
     juce::File out (argc > 1 ? argv[1] : "snapshot.png");
     out.deleteFile();

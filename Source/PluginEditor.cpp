@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "GuitarChords.h"
 
 #if JucePlugin_Build_Standalone
  #include <juce_audio_devices/juce_audio_devices.h>
@@ -146,9 +147,17 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     addChildComponent (liveButton);
 
     // Acordes -> MIDI
-    viewButton.setTooltip ("Switch between the scale piano and the chords of the analysed sample.");
-    viewButton.onClick = [this] { chordsView = ! chordsView; repaint(); };
-    addAndMakeVisible (viewButton);
+    scaleTab.setTooltip ("Scale piano: the notes and chords of the detected key.");
+    midiTab.setTooltip ("The chords of the analysed sample, ready to drag as MIDI.");
+    guitarTab.setTooltip ("The chords of the analysed sample as guitar chord diagrams.");
+    int tabIndex = 0;
+    for (auto* t : { &scaleTab, &midiTab, &guitarTab })
+    {
+        t->onClick = [this, tabIndex] { setViewMode (tabIndex); };
+        addAndMakeVisible (*t);
+        ++tabIndex;
+    }
+    setViewMode (0);
     exportButton.setTooltip ("Save the chords as a MIDI file (.mid).");
     exportButton.onClick = [this] { exportMidi(); };
     addChildComponent (exportButton);
@@ -195,7 +204,11 @@ void EazyKeysPanel::resized()
     bar.removeFromRight (6.0f);
     linkButton.setBounds (bar.removeFromRight (70.0f).toNearestInt());
 
-    viewButton.setBounds (Rectangle<float> (pianoC.getRight() - 84.0f, pianoC.getY() + 7.0f, 74.0f, 20.0f).toNearestInt());
+    {
+        auto tabs = Rectangle<float> (pianoC.getRight() - 12.0f - 3.0f * 58.0f, pianoC.getY() + 7.0f, 3.0f * 58.0f, 20.0f);
+        for (auto* t : { &scaleTab, &midiTab, &guitarTab })
+            t->setBounds (tabs.removeFromLeft (58.0f).reduced (2.0f, 0.0f).toNearestInt());
+    }
     dragMidi.setBounds (Rectangle<float> (pianoC.getX() + 12.0f, pianoC.getBottom() - 40.0f, 170.0f, 30.0f).toNearestInt());
     exportButton.setBounds (Rectangle<float> (pianoC.getX() + 190.0f, pianoC.getBottom() - 38.0f, 84.0f, 26.0f).toNearestInt());
 }
@@ -256,13 +269,12 @@ void EazyKeysPanel::timerCallback()
             const bool newFile = ready && ! lastChordsId.startsWith (fa.getFileName());
             lastChordsId = id;
             chords = ready ? processor.getFileChords (chordsBpm) : std::vector<ChordDetector::Chord>();
-            if (newFile && ! chords.empty()) chordsView = true;
+            if (newFile && ! chords.empty() && viewMode == 0) setViewMode (1);
         }
-        const bool showChordUi = chordsView && ! chords.empty();
+        const bool showChordUi = viewMode == 1 && ! chords.empty();
         dragMidi.setVisible (showChordUi);
         dragMidi.setActive (showChordUi);
         exportButton.setVisible (showChordUi);
-        viewButton.setButtonText (chordsView ? "SCALE" : "CHORDS");
     }
     liveButton.setVisible (processor.isShowingFile());
     const auto linkBounds = sourceBar.reduced (4.0f).withTrimmedRight (liveButton.isVisible() ? 136.0f : 72.0f);
@@ -287,7 +299,9 @@ void EazyKeysPanel::paint (Graphics& g)
     drawAnalysisCard (g, analysisC);
     drawTempoCard (g, tempoC);
     drawWheelCard (g, wheelC);
-    if (chordsView) drawChordsCard (g, pianoC); else drawPianoCard (g, pianoC);
+    if (viewMode == 1)      drawChordsCard (g, pianoC);
+    else if (viewMode == 2) drawGuitarCard (g, pianoC);
+    else                    drawPianoCard (g, pianoC);
     drawSidePanel (g, side);
 }
 
@@ -606,7 +620,7 @@ void EazyKeysPanel::drawPianoCard (Graphics& g, Rectangle<float> r)
     String title = "SCALE PIANO";
     if (key.valid)
         title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << KeyDetector::keyName (key.tonic, key.minor).toUpperCase();
-    EazyLookAndFeel::drawCard (g, r, title);
+    drawCardTitle (g, r, title);
 
     static const int whites[7] = { 0, 2, 4, 5, 7, 9, 11 };
     static const int blacks[5] = { 1, 3, 6, 8, 10 };
@@ -860,20 +874,10 @@ void EazyKeysPanel::filesDropped (const StringArray& files, int, int)
 void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
 {
     const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
-    String title = "CHORDS";
+    String title = "MIDI CHORDS";
     if (! chords.empty())
-    {
-        StringArray names;   // la progresión (sin repetir el loop)
-        for (auto& c : chords)
-        {
-            if (names.size() >= 8) break;
-            const auto n = c.name (flats);
-            if (names.size() >= 2 && names[0] == n) break;
-            if (names.isEmpty() || names[names.size() - 1] != n) names.add (n);
-        }
-        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << names.joinIntoString ("  ");
-    }
-    EazyLookAndFeel::drawCard (g, r, title);
+        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << progressionNames (6).joinIntoString ("  ");
+    drawCardTitle (g, r, title);
 
     auto tl = Rectangle<float> (r.getX() + 12.0f, r.getY() + 32.0f, r.getWidth() - 24.0f, 72.0f);
     g.setColour (theme().screen);
@@ -947,6 +951,140 @@ void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
                         + String (chordsBpm, 1) + " BPM";
     drawText (g, info, Rectangle<float> (r.getX() + 282.0f, r.getBottom() - 40.0f, r.getWidth() - 292.0f, 30.0f),
               theme().textMid, EazyLookAndFeel::font (9.5f, true), Justification::centredRight);
+}
+
+void EazyKeysPanel::setViewMode (int m)
+{
+    viewMode = jlimit (0, 2, m);
+    scaleTab.getProperties().set ("active", viewMode == 0);
+    midiTab.getProperties().set ("active", viewMode == 1);
+    guitarTab.getProperties().set ("active", viewMode == 2);
+    for (auto* t : { &scaleTab, &midiTab, &guitarTab }) t->repaint();
+    repaint();
+}
+
+void EazyKeysPanel::drawCardTitle (Graphics& g, Rectangle<float> r, const String& title)
+{
+    EazyLookAndFeel::drawCard (g, r, {});
+    g.setColour (theme().textDark);
+    g.setFont (EazyLookAndFeel::font (11.0f, true, 0.16f));
+    g.drawText (title, Rectangle<float> (r.getX() + 16.0f, r.getY(), r.getWidth() - 16.0f - 3.0f * 58.0f - 18.0f, 32.0f),
+                Justification::centredLeft, true);
+}
+
+StringArray EazyKeysPanel::progressionNames (int maxNames) const
+{
+    const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
+    StringArray names;   // la progresión, sin repetir el loop
+    for (auto& c : chords)
+    {
+        if (names.size() >= maxNames) break;
+        const auto n = c.name (flats);
+        if (names.size() >= 2 && names[0] == n) break;
+        if (names.isEmpty() || names[names.size() - 1] != n) names.add (n);
+    }
+    return names;
+}
+
+void EazyKeysPanel::drawGuitarCard (Graphics& g, Rectangle<float> r)
+{
+    const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
+    // Acordes distintos, en el orden en que aparecen
+    std::vector<const ChordDetector::Chord*> list;
+    for (auto& c : chords)
+    {
+        bool seen = false;
+        for (auto* l : list) seen = seen || (l->root == c.root && l->quality == c.quality && l->bass == c.bass);
+        if (! seen) list.push_back (&c);
+        if (list.size() >= 6) break;
+    }
+    String title = "GUITAR CHORDS";
+    if (! list.empty())
+        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << progressionNames (6).joinIntoString ("  ");
+    drawCardTitle (g, r, title);
+
+    auto area = Rectangle<float> (r.getX() + 12.0f, r.getY() + 30.0f, r.getWidth() - 24.0f, r.getHeight() - 38.0f);
+    if (list.empty())
+    {
+        drawText (g, "drop a sample or loop here", area.withTrimmedBottom (40.0f).withTrimmedTop (16.0f), theme().textDark, EazyLookAndFeel::font (13.0f, true));
+        drawText (g, "to see its chords as guitar chord diagrams", area.withTrimmedTop (50.0f).withTrimmedBottom (20.0f), theme().textMid, EazyLookAndFeel::font (10.0f));
+        return;
+    }
+
+    const float slotW = jmin (80.0f, area.getWidth() / (float) list.size());
+    auto slots = area.withSizeKeepingCentre (slotW * (float) list.size(), area.getHeight());
+    for (auto* c : list)
+    {
+        auto slot = slots.removeFromLeft (slotW);
+        const auto shape = GuitarChords::shapeFor (c->root, c->quality);
+
+        drawText (g, c->name (flats), slot.removeFromTop (16.0f), theme().textDark, EazyLookAndFeel::font (12.0f, true));
+
+        int maxF = 0, minF = 99;
+        for (int f : shape.frets) { maxF = jmax (maxF, f); if (f > 0) minF = jmin (minF, f); }
+        const int startFret = maxF <= 4 ? 1 : minF;
+        const int numFrets = 4;
+        const float sx = 11.0f, fy = 18.0f;
+        const float gx = slot.getCentreX() - sx * 2.5f + 4.0f, gy = slot.getY() + 11.0f;
+
+        // x / o encima de la cejuela
+        for (int s = 0; s < 6; ++s)
+        {
+            const float x = gx + sx * (float) s;
+            const int f = shape.frets[(size_t) s];
+            if (f < 0)
+                drawText (g, "x", { x - 5.0f, gy - 12.0f, 10.0f, 10.0f }, theme().textMid, EazyLookAndFeel::font (9.0f, true));
+            else if (f == 0)
+            {
+                g.setColour (theme().textMid);
+                g.drawEllipse (x - 2.8f, gy - 9.5f, 5.6f, 5.6f, 1.0f);
+            }
+        }
+        // rejilla
+        g.setColour (theme().textMid.withAlpha (0.7f));
+        for (int s = 0; s < 6; ++s)
+            g.fillRect (gx + sx * (float) s - 0.5f, gy, 1.0f, fy * numFrets);
+        for (int f = 0; f <= numFrets; ++f)
+            g.fillRect (gx, gy + fy * (float) f - 0.5f, sx * 5.0f, 1.0f);
+        if (startFret == 1)
+        {
+            g.setColour (theme().textDark);
+            g.fillRect (gx - 0.5f, gy - 2.5f, sx * 5.0f + 1.0f, 3.0f);   // cejuela
+        }
+        else
+            drawText (g, String (startFret) + "fr", { gx - 26.0f, gy + 2.0f, 20.0f, 12.0f }, theme().textMid,
+                      EazyLookAndFeel::font (8.5f, true), Justification::centredRight);
+
+        // cejilla
+        if (shape.barre > 0)
+        {
+            const float y = gy + fy * ((float) (shape.barre - startFret) + 0.5f);
+            g.setColour (theme().textDark);
+            g.fillRoundedRectangle (gx + sx * (float) shape.barreFrom - 4.5f, y - 4.5f,
+                                    sx * (float) (shape.barreTo - shape.barreFrom) + 9.0f, 9.0f, 4.5f);
+        }
+        // dedos (la tónica en color)
+        for (int s = 0; s < 6; ++s)
+        {
+            const int f = shape.frets[(size_t) s];
+            if (f <= 0 || f == shape.barre) continue;
+            const float x = gx + sx * (float) s, y = gy + fy * ((float) (f - startFret) + 0.5f);
+            const bool isRoot = (GuitarChords::openStrings[s] + f) % 12 == c->root;
+            g.setColour (isRoot ? theme().pink : theme().textDark);
+            g.fillEllipse (x - 4.3f, y - 4.3f, 8.6f, 8.6f);
+        }
+        // tónica al aire o bajo la cejilla: anillo de color
+        for (int s = 0; s < 6; ++s)
+        {
+            const int f = shape.frets[(size_t) s];
+            if (f < 0 || (f > 0 && f != shape.barre)) continue;
+            if ((GuitarChords::openStrings[s] + f) % 12 != c->root) continue;
+            const float x = gx + sx * (float) s;
+            const float y = f == 0 ? gy - 6.7f : gy + fy * ((float) (f - startFret) + 0.5f);
+            g.setColour (theme().pink);
+            g.drawEllipse (x - 3.6f, y - 3.6f, 7.2f, 7.2f, 1.6f);
+        }
+    }
 }
 
 void EazyKeysPanel::exportMidi()

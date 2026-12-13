@@ -74,6 +74,9 @@ private:
     void drawWheelCard (juce::Graphics&, juce::Rectangle<float>);
     void drawPianoCard (juce::Graphics&, juce::Rectangle<float>);
     void drawChordsCard (juce::Graphics&, juce::Rectangle<float>);
+    void drawGuitarCard (juce::Graphics&, juce::Rectangle<float>);
+    void drawCardTitle (juce::Graphics&, juce::Rectangle<float>, const juce::String&);
+    juce::StringArray progressionNames (int maxNames) const;
     void exportMidi();
     static void drawText (juce::Graphics&, const juce::String&, juce::Rectangle<float>, juce::Colour, const juce::Font&,
                           juce::Justification = juce::Justification::centred);
@@ -89,9 +92,10 @@ private:
     bool dragging = false;
 
     // Acordes del sample (vista CHORDS de la tarjeta del piano)
-    juce::TextButton viewButton { "CHORDS" }, exportButton { "EXPORT" };
+    juce::TextButton scaleTab { "SCALE" }, midiTab { "MIDI" }, guitarTab { "GUITAR" }, exportButton { "EXPORT" };
     MidiDragButton dragMidi;
-    bool chordsView = false;
+    int viewMode = 0;   // 0 = piano de la escala, 1 = acordes MIDI, 2 = acordes de guitarra
+    void setViewMode (int);
     juce::String lastChordsId;
     std::vector<ChordDetector::Chord> chords;
     float chordsBpm = 120.0f;
