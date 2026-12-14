@@ -331,6 +331,12 @@ void EazyLookAndFeel::drawButtonText (Graphics& g, TextButton& b, bool, bool dow
     const bool active = (bool) b.getProperties().getWithDefault ("active", false);
     g.setColour ((dark || down || active ? Colours::white : theme().textDark).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.45f));
     auto f = font (11.0f, true, 0.12f);
+    if (b.getProperties().contains ("fontSize"))   // grupo de pestañas: mismo tamaño en todas
+    {
+        g.setFont (font ((float) b.getProperties()["fontSize"], true, 0.08f));
+        g.drawText (b.getButtonText(), b.getLocalBounds(), Justification::centred, false);
+        return;
+    }
     const float avail = (float) b.getWidth() - 10.0f;
     const float tw = GlyphArrangement::getStringWidth (f, b.getButtonText());
     if (tw > avail && tw > 0.0f)

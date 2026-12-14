@@ -12,6 +12,8 @@ using namespace juce;
 
 namespace
 {
+    constexpr float tabWidth = 54.0f;   // pestañas SCALE / MIDI / GUITAR / MELODY
+
     // accent: 0 = acento principal del tema, 1 = acento secundario
     void setupKnob (Slider& s, int accent, const String& tip)
     {
@@ -150,8 +152,9 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     scaleTab.setTooltip ("Scale piano: the notes and chords of the detected key.");
     midiTab.setTooltip ("The chords of the analysed sample, ready to drag as MIDI.");
     guitarTab.setTooltip ("The chords of the analysed sample as guitar chord diagrams.");
+    melodyTab.setTooltip ("The top melody of the analysed sample (the notes above the chords), ready to drag as MIDI.");
     int tabIndex = 0;
-    for (auto* t : { &scaleTab, &midiTab, &guitarTab })
+    for (auto* t : { &scaleTab, &midiTab, &guitarTab, &melodyTab })
     {
         t->onClick = [this, tabIndex] { setViewMode (tabIndex); };
         addAndMakeVisible (*t);
@@ -162,7 +165,7 @@ EazyKeysPanel::EazyKeysPanel (EazyKeysProcessor& p)
     exportButton.onClick = [this] { exportMidi(); };
     addChildComponent (exportButton);
     dragMidi.setTooltip ("Drag the chords as MIDI straight into FL Studio's piano roll, an Ableton track, a Logic Pro track or any DAW.");
-    dragMidi.makeFile = [this] { return processor.writeChordsMidi(); };
+    dragMidi.makeFile = [this] { return viewMode == 3 ? processor.writeMelodyMidi() : processor.writeChordsMidi(); };
     addChildComponent (dragMidi);
     linkButton.setTooltip ("LINK: sends the detected key, tuning and BPM to Eazy Tune on channel A, B, C or D. Click to change, OFF = don't send.");
     linkButton.onClick = [this] { processor.cycleLinkChannel(); updateLinkButton(); };
@@ -205,9 +208,16 @@ void EazyKeysPanel::resized()
     linkButton.setBounds (bar.removeFromRight (70.0f).toNearestInt());
 
     {
-        auto tabs = Rectangle<float> (pianoC.getRight() - 12.0f - 3.0f * 58.0f, pianoC.getY() + 7.0f, 3.0f * 58.0f, 20.0f);
-        for (auto* t : { &scaleTab, &midiTab, &guitarTab })
-            t->setBounds (tabs.removeFromLeft (58.0f).reduced (2.0f, 0.0f).toNearestInt());
+        auto tabs = Rectangle<float> (pianoC.getRight() - 12.0f - 4.0f * tabWidth, pianoC.getY() + 7.0f, 4.0f * tabWidth, 20.0f);
+        float size = 11.0f;
+        for (auto* t : { &scaleTab, &midiTab, &guitarTab, &melodyTab })
+        {
+            t->setBounds (tabs.removeFromLeft (tabWidth).reduced (2.0f, 0.0f).toNearestInt());
+            const float tw = GlyphArrangement::getStringWidth (EazyLookAndFeel::font (11.0f, true, 0.08f), t->getButtonText());
+            size = jmin (size, 11.0f * ((float) t->getWidth() - 10.0f) / jmax (1.0f, tw));
+        }
+        for (auto* t : { &scaleTab, &midiTab, &guitarTab, &melodyTab })
+            t->getProperties().set ("fontSize", jmax (7.5f, size));
     }
     dragMidi.setBounds (Rectangle<float> (pianoC.getX() + 12.0f, pianoC.getBottom() - 40.0f, 170.0f, 30.0f).toNearestInt());
     exportButton.setBounds (Rectangle<float> (pianoC.getX() + 190.0f, pianoC.getBottom() - 38.0f, 84.0f, 26.0f).toNearestInt());
@@ -269,9 +279,10 @@ void EazyKeysPanel::timerCallback()
             const bool newFile = ready && ! lastChordsId.startsWith (fa.getFileName());
             lastChordsId = id;
             chords = ready ? processor.getFileChords (chordsBpm) : std::vector<ChordDetector::Chord>();
+            melody = ready ? processor.getFileMelody (chordsBpm) : std::vector<MelodyDetector::Note>();
             if (newFile && ! chords.empty() && viewMode == 0) setViewMode (1);
         }
-        const bool showChordUi = viewMode == 1 && ! chords.empty();
+        const bool showChordUi = (viewMode == 1 && ! chords.empty()) || (viewMode == 3 && ! melody.empty());
         dragMidi.setVisible (showChordUi);
         dragMidi.setActive (showChordUi);
         exportButton.setVisible (showChordUi);
@@ -301,6 +312,7 @@ void EazyKeysPanel::paint (Graphics& g)
     drawWheelCard (g, wheelC);
     if (viewMode == 1)      drawChordsCard (g, pianoC);
     else if (viewMode == 2) drawGuitarCard (g, pianoC);
+    else if (viewMode == 3) drawMelodyCard (g, pianoC);
     else                    drawPianoCard (g, pianoC);
     drawSidePanel (g, side);
 }
@@ -885,20 +897,7 @@ void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
 
     if (chords.empty())
     {
-        const auto& fa = processor.getFileAnalyser();
-        const bool running = processor.isShowingFile() && fa.getState() == FileAnalyser::State::running;
-        Path border;
-        border.addRoundedRectangle (tl.reduced (6.0f), 5.0f);
-        const float dashes[] = { 6.0f, 5.0f };
-        PathStrokeType (1.2f).createDashedStroke (border, border, dashes, 2);
-        g.setColour (theme().pink.withAlpha (0.45f));
-        g.fillPath (border);
-        drawText (g, running ? "finding the chords..." : "drop a sample or loop here", tl.withTrimmedBottom (22.0f).withTrimmedTop (8.0f),
-                  Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (13.0f, true));
-        drawText (g, "get its chords as MIDI for FL Studio, Ableton, Logic Pro or any DAW", tl.withTrimmedTop (36.0f),
-                  Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (9.5f));
-        drawText (g, "chords appear when you analyse a file (OPEN or drag & drop)", Rectangle<float> (r.getX(), r.getBottom() - 38.0f, r.getWidth(), 22.0f),
-                  theme().textMid, EazyLookAndFeel::font (9.5f, true));
+        drawEmptyHint (g, r, tl, "chords");
         return;
     }
 
@@ -955,11 +954,16 @@ void EazyKeysPanel::drawChordsCard (Graphics& g, Rectangle<float> r)
 
 void EazyKeysPanel::setViewMode (int m)
 {
-    viewMode = jlimit (0, 2, m);
+    viewMode = jlimit (0, 3, m);
     scaleTab.getProperties().set ("active", viewMode == 0);
     midiTab.getProperties().set ("active", viewMode == 1);
     guitarTab.getProperties().set ("active", viewMode == 2);
-    for (auto* t : { &scaleTab, &midiTab, &guitarTab }) t->repaint();
+    melodyTab.getProperties().set ("active", viewMode == 3);
+    for (auto* t : { &scaleTab, &midiTab, &guitarTab, &melodyTab }) t->repaint();
+    const bool mel = viewMode == 3;
+    dragMidi.setTooltip (String ("Drag the ") + (mel ? "melody" : "chords")
+                         + " as MIDI straight into FL Studio's piano roll, an Ableton track, a Logic Pro track or any DAW.");
+    exportButton.setTooltip (String ("Save the ") + (mel ? "melody" : "chords") + " as a MIDI file (.mid).");
     repaint();
 }
 
@@ -968,7 +972,7 @@ void EazyKeysPanel::drawCardTitle (Graphics& g, Rectangle<float> r, const String
     EazyLookAndFeel::drawCard (g, r, {});
     g.setColour (theme().textDark);
     g.setFont (EazyLookAndFeel::font (11.0f, true, 0.16f));
-    g.drawText (title, Rectangle<float> (r.getX() + 16.0f, r.getY(), r.getWidth() - 16.0f - 3.0f * 58.0f - 18.0f, 32.0f),
+    g.drawText (title, Rectangle<float> (r.getX() + 16.0f, r.getY(), r.getWidth() - 16.0f - 4.0f * tabWidth - 18.0f, 32.0f),
                 Justification::centredLeft, true);
 }
 
@@ -1087,20 +1091,113 @@ void EazyKeysPanel::drawGuitarCard (Graphics& g, Rectangle<float> r)
     }
 }
 
+void EazyKeysPanel::drawEmptyHint (Graphics& g, Rectangle<float> r, Rectangle<float> tl, const String& what)
+{
+    const auto& fa = processor.getFileAnalyser();
+    const bool running = processor.isShowingFile() && fa.getState() == FileAnalyser::State::running;
+    const bool analysed = processor.isShowingFile() && fa.getState() == FileAnalyser::State::done;
+    Path border;
+    border.addRoundedRectangle (tl.reduced (6.0f), 5.0f);
+    const float dashes[] = { 6.0f, 5.0f };
+    PathStrokeType (1.2f).createDashedStroke (border, border, dashes, 2);
+    g.setColour (theme().pink.withAlpha (0.45f));
+    g.fillPath (border);
+    const String head = running ? "finding the " + what + "..." : analysed ? "no " + what + " found in this file" : "drop a sample or loop here";
+    drawText (g, head, tl.withTrimmedBottom (22.0f).withTrimmedTop (8.0f), Colours::white.withAlpha (0.85f), EazyLookAndFeel::font (13.0f, true));
+    drawText (g, "get its " + what + " as MIDI for FL Studio, Ableton, Logic Pro or any DAW", tl.withTrimmedTop (36.0f),
+              Colours::white.withAlpha (0.5f), EazyLookAndFeel::font (9.5f));
+    drawText (g, what.substring (0, 1).toUpperCase() + what.substring (1) + " appear when you analyse a file (OPEN or drag & drop)",
+              Rectangle<float> (r.getX(), r.getBottom() - 38.0f, r.getWidth(), 22.0f), theme().textMid, EazyLookAndFeel::font (9.5f, true));
+}
+
+void EazyKeysPanel::drawMelodyCard (Graphics& g, Rectangle<float> r)
+{
+    const bool flats = key.valid && KeyDetector::keyPrefersFlats (key.tonic, key.minor);
+    String title = "TOP MELODY";
+    if (! melody.empty())
+        title << "  " << String (CharPointer_UTF8 ("\xc2\xb7")) << "  " << String (melody.size()) << (melody.size() == 1 ? " note" : " notes");
+    drawCardTitle (g, r, title);
+
+    auto tl = Rectangle<float> (r.getX() + 12.0f, r.getY() + 32.0f, r.getWidth() - 24.0f, 72.0f);
+    g.setColour (theme().screen);
+    g.fillRoundedRectangle (tl, 6.0f);
+    if (melody.empty())
+    {
+        drawEmptyHint (g, r, tl, "notes");
+        return;
+    }
+
+    // Misma ventana de tiempo que la vista de acordes (todo el sample, máx. 16 compases)
+    double endBeat = 0;
+    for (auto& c : chords) endBeat = jmax (endBeat, c.startBeat + c.lengthBeats);
+    for (auto& n : melody) endBeat = jmax (endBeat, n.startBeat + n.lengthBeats);
+    const double totalBeats = endBeat;
+    endBeat = jmin (64.0, std::ceil (endBeat / 4.0) * 4.0);
+    const float x0 = tl.getX() + 4.0f, xw = tl.getWidth() - 8.0f;
+    auto xAt = [&] (double beat) { return x0 + (float) (jmin (beat, endBeat) / endBeat) * xw; };
+
+    for (int b = 0; b <= (int) endBeat; ++b)
+    {
+        const bool bar = b % 4 == 0;
+        g.setColour (Colours::white.withAlpha (bar ? 0.16f : 0.05f));
+        g.drawVerticalLine ((int) xAt (b), tl.getY() + 3.0f, tl.getBottom() - 3.0f);
+    }
+
+    // Los acordes de fondo, tenues: se ve cómo encaja la melodía con el MIDI de acordes
+    const Colour cols[2] = { theme().pink, theme().cyan };
+    int idx = 0;
+    for (auto& c : chords)
+    {
+        if (c.startBeat >= endBeat) break;
+        auto blk = Rectangle<float> (xAt (c.startBeat), tl.getY() + 4.0f, xAt (c.startBeat + c.lengthBeats) - xAt (c.startBeat), tl.getHeight() - 8.0f).reduced (1.0f, 0.0f);
+        const Colour col = cols[idx++ % 2];
+        g.setColour (col.withAlpha (0.10f));
+        g.fillRoundedRectangle (blk, 4.0f);
+        if (blk.getWidth() > 18.0f)
+            drawText (g, c.name (flats), blk.withHeight (14.0f).reduced (3.0f, 0.0f), Colours::white.withAlpha (0.38f),
+                      EazyLookAndFeel::font (8.5f, true), Justification::centredLeft);
+    }
+
+    // Notas de la melodía como en un piano roll
+    int lo = 127, hi = 0;
+    for (auto& n : melody) { lo = jmin (lo, n.pitch); hi = jmax (hi, n.pitch); }
+    if (hi - lo < 12) { const int mid = (lo + hi) / 2; lo = mid - 6; hi = mid + 6; }
+    auto area = tl.withTrimmedTop (16.0f).reduced (2.0f, 4.0f);
+    const float rowH = area.getHeight() / (float) (hi - lo + 1);
+    const float noteH = jlimit (2.0f, 5.0f, rowH * 0.85f);
+    for (auto& n : melody)
+    {
+        if (n.startBeat >= endBeat) break;
+        const float y = area.getBottom() - (float) (n.pitch - lo + 0.5f) * rowH;
+        const float x = xAt (n.startBeat), w = jmax (2.5f, xAt (n.startBeat + n.lengthBeats) - x - 1.0f);
+        const float a = jmap ((float) n.velocity, 40.0f, 120.0f, 0.55f, 1.0f);
+        g.setColour (Colours::white.withAlpha (a));
+        g.fillRoundedRectangle (x, y - noteH * 0.5f, w, noteH, jmin (1.5f, noteH * 0.5f));
+    }
+
+    const String info = String (melody.size()) + " notes  " + String (CharPointer_UTF8 ("\xc2\xb7")) + "  "
+                        + String (std::ceil (totalBeats / 4.0 - 0.01), 0) + " bars  " + String (CharPointer_UTF8 ("\xc2\xb7")) + "  "
+                        + String (chordsBpm, 1) + " BPM";
+    drawText (g, info, Rectangle<float> (r.getX() + 282.0f, r.getBottom() - 40.0f, r.getWidth() - 292.0f, 30.0f),
+              theme().textMid, EazyLookAndFeel::font (9.5f, true), Justification::centredRight);
+}
+
 void EazyKeysPanel::exportMidi()
 {
-    const auto temp = processor.writeChordsMidi();
+    const bool mel = viewMode == 3;
+    const auto temp = mel ? processor.writeMelodyMidi() : processor.writeChordsMidi();
     if (! temp.existsAsFile())
         return;
     const auto start = File::getSpecialLocation (File::userDocumentsDirectory).getChildFile (temp.getFileName());
-    chooser = std::make_unique<FileChooser> ("Save the chords as MIDI", start, "*.mid");
+    chooser = std::make_unique<FileChooser> (mel ? "Save the melody as MIDI" : "Save the chords as MIDI", start, "*.mid");
     chooser->launchAsync (FileBrowserComponent::saveMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::warnAboutOverwriting,
-                          [this] (const FileChooser& fc)
+                          [this, mel] (const FileChooser& fc)
                           {
                               auto f = fc.getResult();
                               if (f == File()) return;
                               if (! f.hasFileExtension ("mid;midi")) f = f.withFileExtension ("mid");
-                              processor.writeChordsMidi (f);
+                              if (mel) processor.writeMelodyMidi (f);
+                              else     processor.writeChordsMidi (f);
                           });
 }
 

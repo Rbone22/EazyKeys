@@ -71,6 +71,8 @@ int main (int argc, char** argv)
         const auto t = proc.getTempoResult();
         if (auto* midiOut = std::getenv ("SNAP_MIDI"))   // guarda también el MIDI de los acordes
             std::printf ("MIDI: %s\n", proc.writeChordsMidi (juce::File (juce::String (midiOut))).getFullPathName().toRawUTF8());
+        if (auto* melOut = std::getenv ("SNAP_MELODY_MIDI"))   // y el de la melodía
+            std::printf ("MELODY MIDI: %s\n", proc.writeMelodyMidi (juce::File (juce::String (melOut))).getFullPathName().toRawUTF8());
         std::printf ("FILE: %s %s  %.2f BPM\n", KeyDetector::keyName (k.tonic, k.minor).toRawUTF8(),
                      KeyDetector::camelot (k.tonic, k.minor).toRawUTF8(), t.bpm);
     }
@@ -78,7 +80,7 @@ int main (int argc, char** argv)
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
     if (argc > 2) setTheme (juce::String (argv[2]).getIntValue());
     juce::MessageManager::getInstance()->runDispatchLoopUntil (1500);
-    // SNAP_VIEW=SCALE|MIDI|GUITAR: pulsa esa pestaña de la tarjeta del piano
+    // SNAP_VIEW=SCALE|MIDI|GUITAR|MELODY: pulsa esa pestaña de la tarjeta del piano
     if (auto* view = std::getenv ("SNAP_VIEW"))
     {
         std::function<void (juce::Component&)> find = [&] (juce::Component& c)

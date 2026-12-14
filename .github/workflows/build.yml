@@ -70,6 +70,7 @@ jobs:
           ./build/DetectorTest_artefacts/Release/DetectorTest$EXT
           ./build/TempoTest_artefacts/Release/TempoTest$EXT
           ./build/ChordTest_artefacts/Release/ChordTest$EXT
+          ./build/MelodyTest_artefacts/Release/MelodyTest$EXT
 
       - name: Ad-hoc code sign (macOS)
         if: runner.os == 'macOS'

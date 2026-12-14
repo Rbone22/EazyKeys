@@ -23,7 +23,7 @@ const PRODUCTS = {
     callouts: [
       { n: 1, x: 11.5, y: 16.5 }, { n: 2, x: 55, y: 8.25 }, { n: 3, x: 41.3, y: 38.1 }, { n: 4, x: 74.3, y: 38.1 },
       { n: 5, x: 26, y: 45.5 }, { n: 6, x: 41.5, y: 54.2 }, { n: 7, x: 72.5, y: 45.5 }, { n: 8, x: 94.4, y: 23.3 },
-      { n: 9, x: 87.8, y: 49.6 }, { n: 10, x: 95.5, y: 60.6 }, { n: 11, x: 44.6, y: 74.1 },
+      { n: 9, x: 87.8, y: 49.6 }, { n: 10, x: 95.5, y: 60.6 }, { n: 11, x: 38.8, y: 74.1 },
       { n: 12, x: 6.2, y: 93.2 }, { n: 13, x: 44.6, y: 93.2 },
     ],
   },
@@ -35,7 +35,7 @@ const T = {
     illustrative: 'Imagen ilustrativa: el aspecto puede variar según la versión de tu sistema.',
     coverSub: (p) => `Todo lo que necesitas para instalar ${p} en Windows o Mac y abrirlo en tu programa de música, paso a paso.`,
     contents: 'Contenido',
-    toc: ['Antes de empezar', 'Instalar en Windows', 'Instalar en Mac', 'Abrir el plugin en tu DAW', 'Conoce el plugin', 'Acordes a MIDI y guitarra', 'Problemas frecuentes'],
+    toc: ['Antes de empezar', 'Instalar en Windows', 'Instalar en Mac', 'Abrir el plugin en tu DAW', 'Conoce el plugin', 'Acordes a MIDI y guitarra', 'Melodía a MIDI', 'Problemas frecuentes'],
     before: 'Antes de empezar',
     req: 'Necesitas',
     reqList: ['Windows 10 u 11 (64 bits) o macOS 10.13 o posterior (Apple Silicon o Intel).', 'Un programa de música (DAW) compatible con VST3: FL Studio, Cubase, Ableton Live, Studio One, Reaper, Bitwig… o Logic Pro / GarageBand (Audio Unit, Mac).', 'Unos 50 MB libres.'],
@@ -74,7 +74,7 @@ const T = {
     knowTitle: 'Conoce el plugin',
     calloutText: {
       tune: ['<b>Pantalla</b>: nota que cantas, medidor de afinación y gráfica en tiempo real.', '<b>LINK</b>: recibe la tonalidad de Eazy Keys (pon ambos en el mismo canal A–D).', '<b>KEY</b>: tonalidad y escala a mano (MAJOR, MINOR o CHROM).', '<b>RETUNE</b>: velocidad. 0 ms = efecto robot; 20–60 ms = natural.', '<b>HUMANIZE</b>: conserva el vibrato en notas largas.', '<b>MIX</b>: 0 % = voz original, 100 % = voz afinada.', '<b>TUNE</b>: enciende o apaga la corrección.', '<b>PRESET</b>: estilos listos (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: tu tipo de voz (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: notas de la escala y la nota que cantas.'],
-      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>LIVE / OPEN</b>: escucha en vivo o analiza un archivo (también puedes arrastrarlo).', '<b>KEY WHEEL</b>: círculo de quintas; se ilumina la tonalidad y las que combinan con ella.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.', '<b>SCALE / MIDI / GUITAR</b>: piano de la escala, acordes del sample en MIDI o en guitarra.', '<b>DRAG MIDI</b>: arrastra los acordes al piano roll de tu DAW.', '<b>EXPORT</b>: guarda los acordes como archivo .mid.'],
+      keys: ['<b>KEY</b>: tonalidad detectada, código Camelot y % de coincidencia.', '<b>TEMPO</b>: BPM detectado.', '<b>LINK</b>: envía la tonalidad a Eazy Tune (canal A–D).', '<b>LIVE / OPEN</b>: escucha en vivo o analiza un archivo (también puedes arrastrarlo).', '<b>KEY WHEEL</b>: círculo de quintas; se ilumina la tonalidad y las que combinan con ella.', '<b>MEMORY / THRESHOLD</b>: estabilidad del análisis y nivel mínimo.', '<b>÷2 / ×2</b>: corrige el BPM a la mitad o al doble.', '<b>LISTEN</b>: activa o congela el análisis.', '<b>Temas</b>: 4 diseños de color.', '<b>RESET</b>: borra el análisis y empieza de nuevo.', '<b>SCALE / MIDI / GUITAR / MELODY</b>: piano de la escala, acordes del sample en MIDI o en guitarra, y su melodía.', '<b>DRAG MIDI</b>: arrastra los acordes (o la melodía) al piano roll de tu DAW.', '<b>EXPORT</b>: guarda los acordes o la melodía como archivo .mid.'],
     },
     quickTitle: 'En 3 pasos',
     quick: {
@@ -100,6 +100,19 @@ const T = {
       guitarTitle: 'Pestaña GUITAR',
       guitarText: 'Muestra solo los acordes (sin la escala) como diagramas para tocarlos. Las líneas verticales son las cuerdas (6.ª grave a la izquierda) y las horizontales los trastes. <b>Punto de color</b> = tónica del acorde; <b>x</b> = no tocar esa cuerda; <b>o</b> = cuerda al aire; la barra es una <b>cejilla</b> y <b>3fr</b>, <b>5fr</b>… indica el traste donde empieza.',
       guitarCap: 'Pestaña GUITAR: hasta 6 acordes diferentes de la progresión.',
+      melTitle: 'Melodía a MIDI',
+      melIntro: 'La pestaña <b>MELODY</b> saca la <b>melodía de arriba</b> del sample: las notas que suenan por encima de los acordes, incluidas las notas de paso entre un acorde y otro. Sale como notas MIDI sueltas, para combinarlas con el MIDI de acordes.',
+      melCap: 'Pestaña MELODY: la melodía en blanco, con los acordes de fondo para ver cómo encaja.',
+      melSteps: [
+        ['Abre la pestaña MELODY', 'Después de analizar el sample (OPEN o arrastrándolo), pulsa <b>MELODY</b>. Verás cuántas notas encontró.'],
+        ['Arrastra la melodía', 'Con <b>DRAG MIDI</b> suéltala en <b>otro canal</b> de tu DAW (otro instrumento del Channel Rack en FL Studio, otra pista MIDI en Ableton o Logic), o guárdala con <b>EXPORT</b>.'],
+        ['Combínala con los acordes', 'Arrastra también los acordes desde la pestaña <b>MIDI</b>. Los dos archivos empiezan en el mismo punto y tienen el mismo tempo: quedan alineados.'],
+      ],
+      melTips: [
+        'Funciona mejor con <b>piano, guitarra o sintes limpios</b>, en loops donde la melodía va por encima de los acordes.',
+        'Con rasgueos muy cargados, mucha reverb o batería muy fuerte puede saltarse alguna nota o añadir alguna de más: revisa el piano roll y borra o mueve lo que sobre.',
+        'Las notas se cuantizan a <b>semicorcheas</b>. Si el BPM sale al doble o a la mitad, corrígelo con <b>÷2 / ×2</b> antes de arrastrar.',
+      ],
       tip: 'Consejo: el MIDI viene a 960 PPQ con el tempo del sample, así que encaja directo en tu proyecto si el BPM coincide.',
     },
     faqTitle: 'Problemas frecuentes',
@@ -117,7 +130,7 @@ const T = {
     illustrative: 'Illustration: the exact look may vary with your system version.',
     coverSub: (p) => `Everything you need to install ${p} on Windows or Mac and open it in your music software, step by step.`,
     contents: 'Contents',
-    toc: ['Before you start', 'Install on Windows', 'Install on Mac', 'Open the plugin in your DAW', 'Get to know the plugin', 'Chords to MIDI and guitar', 'Troubleshooting'],
+    toc: ['Before you start', 'Install on Windows', 'Install on Mac', 'Open the plugin in your DAW', 'Get to know the plugin', 'Chords to MIDI and guitar', 'Melody to MIDI', 'Troubleshooting'],
     before: 'Before you start',
     req: 'You need',
     reqList: ['Windows 10 or 11 (64-bit) or macOS 10.13 or later (Apple Silicon or Intel).', 'A music program (DAW) that supports VST3: FL Studio, Cubase, Ableton Live, Studio One, Reaper, Bitwig… or Logic Pro / GarageBand (Audio Unit, Mac).', 'About 50 MB of free space.'],
@@ -156,7 +169,7 @@ const T = {
     knowTitle: 'Get to know the plugin',
     calloutText: {
       tune: ['<b>Display</b>: the note you sing, tuning meter and live pitch graph.', '<b>LINK</b>: receives the key from Eazy Keys (put both on the same channel A–D).', '<b>KEY</b>: set key and scale by hand (MAJOR, MINOR or CHROM).', '<b>RETUNE</b>: speed. 0 ms = robot effect; 20–60 ms = natural.', '<b>HUMANIZE</b>: keeps the vibrato on long notes.', '<b>MIX</b>: 0 % = original voice, 100 % = tuned voice.', '<b>TUNE</b>: turns correction on or off.', '<b>PRESET</b>: ready-made styles (Pop Vocal, Hard Tune, Melodic Trap…).', '<b>VOICE</b>: your voice type (Soprano, Alto/Tenor, Low Male, Instrument).', '<b>Piano</b>: scale notes and the note you are singing.'],
-      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>LIVE / OPEN</b>: listen live or analyse a file (you can also drag & drop it).', '<b>KEY WHEEL</b>: circle of fifths; the song key and the keys that mix with it light up.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.', '<b>SCALE / MIDI / GUITAR</b>: scale piano, or the sample\'s chords as MIDI or guitar shapes.', '<b>DRAG MIDI</b>: drag the chords into your DAW\'s piano roll.', '<b>EXPORT</b>: save the chords as a .mid file.'],
+      keys: ['<b>KEY</b>: detected key, Camelot code and match %.', '<b>TEMPO</b>: detected BPM.', '<b>LINK</b>: sends the key to Eazy Tune (channel A–D).', '<b>LIVE / OPEN</b>: listen live or analyse a file (you can also drag & drop it).', '<b>KEY WHEEL</b>: circle of fifths; the song key and the keys that mix with it light up.', '<b>MEMORY / THRESHOLD</b>: analysis stability and minimum level.', '<b>÷2 / ×2</b>: halve or double the BPM.', '<b>LISTEN</b>: run or freeze the analysis.', '<b>Themes</b>: 4 colour designs.', '<b>RESET</b>: clears the analysis and starts over.', '<b>SCALE / MIDI / GUITAR / MELODY</b>: scale piano, the sample\'s chords as MIDI or guitar shapes, and its melody.', '<b>DRAG MIDI</b>: drag the chords (or the melody) into your DAW\'s piano roll.', '<b>EXPORT</b>: save the chords or the melody as a .mid file.'],
     },
     quickTitle: 'In 3 steps',
     quick: {
@@ -182,6 +195,19 @@ const T = {
       guitarTitle: 'GUITAR tab',
       guitarText: 'Shows only the chords (not the scale) as diagrams you can play. Vertical lines are the strings (low E on the left) and horizontal lines are the frets. <b>Coloured dot</b> = the chord\'s root; <b>x</b> = don\'t play that string; <b>o</b> = open string; the bar is a <b>barre</b> and <b>3fr</b>, <b>5fr</b>… marks the fret it starts on.',
       guitarCap: 'GUITAR tab: up to 6 different chords from the progression.',
+      melTitle: 'Melody to MIDI',
+      melIntro: 'The <b>MELODY</b> tab pulls out the sample\'s <b>top melody</b>: the notes playing above the chords, including the passing notes between one chord and the next. It comes out as single MIDI notes, to combine with the chords MIDI.',
+      melCap: 'MELODY tab: the melody in white, with the chords behind it so you can see how it fits.',
+      melSteps: [
+        ['Open the MELODY tab', 'After analysing the sample (OPEN or drag & drop), click <b>MELODY</b>. You will see how many notes it found.'],
+        ['Drag the melody', 'With <b>DRAG MIDI</b> drop it on <b>another channel</b> in your DAW (another Channel Rack instrument in FL Studio, another MIDI track in Ableton or Logic), or save it with <b>EXPORT</b>.'],
+        ['Combine it with the chords', 'Also drag the chords from the <b>MIDI</b> tab. Both files start at the same point with the same tempo, so they line up.'],
+      ],
+      melTips: [
+        'Works best with <b>clean piano, guitar or synths</b>, in loops where the melody sits above the chords.',
+        'With heavy strumming, lots of reverb or very loud drums it may miss a note or add an extra one: check the piano roll and delete or move what doesn\'t belong.',
+        'Notes are quantised to <b>16ths</b>. If the BPM shows double or half, fix it with <b>÷2 / ×2</b> before dragging.',
+      ],
       tip: 'Tip: the MIDI is 960 PPQ with the sample\'s tempo, so it drops straight into your project when the BPM matches.',
     },
     faqTitle: 'Troubleshooting',
@@ -270,6 +296,18 @@ function annotated(p, L, shotUri) {
 }
 
 // ---------- Documento ----------
+function melodyPage(L, p, img) {
+  const C = L.chords;
+  return `<section class="page cp">
+    <h1><small>7</small>${C.melTitle}</h1>
+    <p>${C.melIntro}</p>
+    <div class="crop" style="width:70%"><img src="${img.melody}"></div><div class="ccap">${C.melCap}</div>
+    <div class="quick">${C.melSteps.map(([t, x], i) => `<div><div class="num">${i + 1}</div><h3>${t}</h3>${x}</div>`).join('')}</div>
+    <div class="card" style="margin-top:4mm"><ul>${C.melTips.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>8</span></div>
+  </section>`;
+}
+
 function chordsPage(L, p, img) {
   const C = L.chords;
   return `<section class="page cp">
@@ -392,7 +430,7 @@ function build(L, p, shotUri, img) {
     <div class="tag">EAZY AUDIO · v${version}</div>
     <div class="doc">${L.docTitle}</div>
     <p>${L.coverSub(p.name)}</p>
-    <div class="toc">${L.toc.filter((t) => key === 'keys' || t !== L.chords.title).map((t, i) => `<div><span>${i + 1}</span>${t}</div>`).join('')}</div>
+    <div class="toc">${L.toc.filter((t) => key === 'keys' || (t !== L.chords.title && t !== L.chords.melTitle)).map((t, i) => `<div><span>${i + 1}</span>${t}</div>`).join('')}</div>
   </div>
   <div class="hero"><img src="${shotUri}"></div>
   <div class="foot"><span>EAZY AUDIO</span><span>${p.name} ${version}</span></div></section>
@@ -444,13 +482,13 @@ function build(L, p, shotUri, img) {
     <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>6</span></div>
   </section>
 
-  ${img ? chordsPage(L, p, img) : ''}
+  ${img ? chordsPage(L, p, img) + melodyPage(L, p, img) : ''}
 
   <section class="page">
-    <h1><small>${img ? 7 : 6}</small>${L.faqTitle}</h1>
+    <h1><small>${img ? 8 : 6}</small>${L.faqTitle}</h1>
     ${faq}
     <div class="thanks">${L.thanks}</div>
-    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>${img ? 8 : 7}</span></div>
+    <div class="foot"><span>${p.name} – ${L.docTitle}</span><span>${img ? 9 : 7}</span></div>
   </section>
   </body></html>`;
 }
@@ -462,7 +500,7 @@ function build(L, p, shotUri, img) {
   // Página de acordes (solo Eazy Keys): recortes de las pestañas MIDI y GUITAR
   const imgDir = path.join(__dirname, 'img');
   const img = productId === 'keys' && fs.existsSync(path.join(imgDir, 'keys-midi-card.png'))
-    ? { midi: uri(path.join(imgDir, 'keys-midi-card.png')), guitar: uri(path.join(imgDir, 'keys-guitar-card.png')) } : null;
+    ? { midi: uri(path.join(imgDir, 'keys-midi-card.png')), guitar: uri(path.join(imgDir, 'keys-guitar-card.png')), melody: uri(path.join(imgDir, 'keys-melody-card.png')) } : null;
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage();

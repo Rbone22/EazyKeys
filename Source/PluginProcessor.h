@@ -54,6 +54,9 @@ public:
     std::vector<ChordDetector::Chord> getFileChords (float& bpmOut) const;
     /** Escribe la progresión en un .mid (en la carpeta temporal si dest no es válido) y lo devuelve. */
     juce::File writeChordsMidi (const juce::File& dest = {}) const;
+    /** Melodía de arriba del archivo (notas sueltas, mismo origen que los acordes). */
+    std::vector<MelodyDetector::Note> getFileMelody (float& bpmOut) const;
+    juce::File writeMelodyMidi (const juce::File& dest = {}) const;
 
     /** Tempo del DAW (o <= 0 si el host no lo informa). */
     double getHostBpm() const noexcept { return hostBpm.load(); }
@@ -75,6 +78,8 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 private:
+    static juce::File tempMidiFile (const juce::String& baseName);
+    static juce::File writeMidi (const juce::MidiFile&, const juce::File& out);
     void timerCallback() override;
 
     KeyDetector detector;

@@ -75,6 +75,8 @@ private:
     void drawPianoCard (juce::Graphics&, juce::Rectangle<float>);
     void drawChordsCard (juce::Graphics&, juce::Rectangle<float>);
     void drawGuitarCard (juce::Graphics&, juce::Rectangle<float>);
+    void drawMelodyCard (juce::Graphics&, juce::Rectangle<float>);
+    void drawEmptyHint (juce::Graphics&, juce::Rectangle<float> card, juce::Rectangle<float> area, const juce::String& what);
     void drawCardTitle (juce::Graphics&, juce::Rectangle<float>, const juce::String&);
     juce::StringArray progressionNames (int maxNames) const;
     void exportMidi();
@@ -92,12 +94,13 @@ private:
     bool dragging = false;
 
     // Acordes del sample (vista CHORDS de la tarjeta del piano)
-    juce::TextButton scaleTab { "SCALE" }, midiTab { "MIDI" }, guitarTab { "GUITAR" }, exportButton { "EXPORT" };
+    juce::TextButton scaleTab { "SCALE" }, midiTab { "MIDI" }, guitarTab { "GUITAR" }, melodyTab { "MELODY" }, exportButton { "EXPORT" };
     MidiDragButton dragMidi;
-    int viewMode = 0;   // 0 = piano de la escala, 1 = acordes MIDI, 2 = acordes de guitarra
+    int viewMode = 0;   // 0 = piano de la escala, 1 = acordes MIDI, 2 = acordes de guitarra, 3 = melodía de arriba
     void setViewMode (int);
     juce::String lastChordsId;
     std::vector<ChordDetector::Chord> chords;
+    std::vector<MelodyDetector::Note> melody;
     float chordsBpm = 120.0f;
 
     juce::TextButton resetButton { "RESET" }, halfButton { juce::CharPointer_UTF8 ("\xc3\xb7" "2") }, doubleButton { juce::CharPointer_UTF8 ("\xc3\x97" "2") };

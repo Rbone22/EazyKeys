@@ -180,6 +180,7 @@ void EazyKeysProcessor::getStateInformation (juce::MemoryBlock& destData)
         state.setProperty ("fileBpmConfidence", ft.confidence, nullptr);
         state.setProperty ("fileBpmMultiplier", fileTempoMultiplier.load(), nullptr);
         state.setProperty ("fileChords", ChordDetector::serialise (fileAnalyser.getChords()), nullptr);
+        state.setProperty ("fileMelody", MelodyDetector::serialise (fileAnalyser.getMelody()), nullptr);
     }
 
     if (auto xml = state.createXml())
@@ -223,7 +224,8 @@ void EazyKeysProcessor::setStateInformation (const void* data, int sizeInBytes)
         ft.progress = 1.0f;
 
         fileAnalyser.restore (state.getProperty ("fileName", "").toString(), (double) state.getProperty ("fileSeconds", 0.0), fk, ft,
-                              ChordDetector::deserialise (state.getProperty ("fileChords", "").toString()));
+                              ChordDetector::deserialise (state.getProperty ("fileChords", "").toString()),
+                              MelodyDetector::deserialise (state.getProperty ("fileMelody", "").toString()));
         fileTempoMultiplier = juce::jlimit (0.25f, 4.0f, (float) state.getProperty ("fileBpmMultiplier", 1.0f));
         showFile = true;
     }
@@ -306,13 +308,46 @@ juce::File EazyKeysProcessor::writeChordsMidi (const juce::File& dest) const
         auto base = juce::File::createLegalFileName (fileAnalyser.getFile().getFileNameWithoutExtension()
                                                      + " - Chords " + names.joinIntoString (" ").replace ("/", "-")
                                                      + " " + juce::String (juce::roundToInt (bpm)) + "bpm");
-        auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Eazy Keys MIDI");
-        dir.createDirectory();
-        out = dir.getChildFile (base.substring (0, 120) + ".mid");
+        out = tempMidiFile (base);
     }
+    return writeMidi (ChordDetector::toMidiFile (chords, bpm), out);
+}
+
+std::vector<MelodyDetector::Note> EazyKeysProcessor::getFileMelody (float& bpmOut) const
+{
+    const auto t = fileAnalyser.getTempo();
+    const float m = fileTempoMultiplier.load();
+    bpmOut = (t.valid ? t.bpm : 120.0f) * m;
+    auto notes = fileAnalyser.getMelody();
+    for (auto& n : notes) { n.startBeat *= m; n.lengthBeats *= m; }
+    return notes;
+}
+
+juce::File EazyKeysProcessor::writeMelodyMidi (const juce::File& dest) const
+{
+    float bpm = 120.0f;
+    const auto notes = getFileMelody (bpm);
+    if (notes.empty())
+        return {};
+    // "<sample> - Melody 140bpm.mid"
+    const juce::File out = dest != juce::File() ? dest
+        : tempMidiFile (juce::File::createLegalFileName (fileAnalyser.getFile().getFileNameWithoutExtension()
+                                                         + " - Melody " + juce::String (juce::roundToInt (bpm)) + "bpm"));
+    return writeMidi (MelodyDetector::toMidiFile (notes, bpm), out);
+}
+
+juce::File EazyKeysProcessor::tempMidiFile (const juce::String& baseName)
+{
+    auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Eazy Keys MIDI");
+    dir.createDirectory();
+    return dir.getChildFile (baseName.substring (0, 120) + ".mid");
+}
+
+juce::File EazyKeysProcessor::writeMidi (const juce::MidiFile& midi, const juce::File& out)
+{
     out.deleteFile();
     juce::FileOutputStream os (out);
-    if (! os.openedOk() || ! ChordDetector::toMidiFile (chords, bpm).writeTo (os))
+    if (! os.openedOk() || ! midi.writeTo (os))
         return {};
     return out;
 }

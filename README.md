@@ -64,21 +64,27 @@ El botón **LINK A** (en la barra de origen) envía la tonalidad, la escala, la 
 ## Acordes a MIDI (FL Studio, Ableton, Logic Pro y cualquier DAW)
 
 Suelta un sample, loop o canción en Eazy Keys (o pulsa **OPEN**): además de la tonalidad y el BPM, saca los
-**acordes**. La tarjeta de abajo tiene tres pestañas:
+**acordes** y la **melodía de arriba**. La tarjeta de abajo tiene cuatro pestañas:
 
 - **SCALE**: el piano y los acordes de la tonalidad (como antes).
 - **MIDI**: los acordes del sample como un piano roll, listos para arrastrar.
 - **GUITAR**: los acordes del sample como diagramas de guitarra (cejilla, cuerdas al aire o mudas, y la tónica
   en color), para tocarlos o aprenderlos.
+- **MELODY**: la melodía de arriba (las notas que suenan por encima de los acordes, incluidas las de paso) como
+  notas MIDI sueltas, con los acordes de fondo para ver cómo encajan. Arrástrala a otro canal y combínala con el
+  MIDI de acordes: los dos archivos empiezan en el mismo punto.
 
 - **DRAG MIDI**: arrástralo directamente al piano roll de FL Studio, a una pista o clip de Ableton, a una pista de Logic Pro, o a cualquier DAW.
-- **EXPORT**: guarda la progresión como archivo `.mid`.
+- **EXPORT**: guarda la progresión (o la melodía, en la pestaña MELODY) como archivo `.mid`.
+
+La melodía funciona mejor con piano, guitarra o sintes limpios; con rasgueos muy cargados, mucha reverb o batería
+muy fuerte puede saltarse alguna nota o añadir alguna de más. Se cuantiza a semicorcheas.
 
 El MIDI lleva el tempo detectado (y la corrección ÷2 / ×2), los acordes alineados a los pulsos, el bajo aparte y las
 voces enlazadas (cada acorde usa la inversión más cercana al anterior). Detecta mayores, menores, disminuidos,
 aumentados, sus2, sus4, 7, maj7 y m7, e inversiones (C/E). Se analizan los primeros 6 minutos del archivo.
 
-Drop a sample, loop or song on Eazy Keys: it also finds the **chords**. Drag **DRAG MIDI** into FL Studio's piano roll,
+Drop a sample, loop or song on Eazy Keys: it also finds the **chords** and the **top melody** (MELODY tab). Drag **DRAG MIDI** into FL Studio's piano roll,
 an Ableton track, a Logic Pro track or any DAW, or **EXPORT** a `.mid` file.
 
 ## Temas
