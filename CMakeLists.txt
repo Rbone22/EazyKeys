@@ -126,7 +126,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Snapshot PRIVATE Source)
     target_compile_definitions(Snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(Snapshot PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Promo PRODUCT_NAME "Promo")
@@ -134,7 +134,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Promo PRIVATE Source)
     target_compile_definitions(Promo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(Promo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(DropDemo PRODUCT_NAME "DropDemo")
@@ -142,7 +142,7 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(DropDemo PRIVATE Source)
     target_compile_definitions(DropDemo PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(DropDemo PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     juce_add_console_app(Bench PRODUCT_NAME "Bench")
@@ -150,6 +150,6 @@ if(EAZYKEYS_BUILD_SNAPSHOT)
                                     Source/PluginEditor.cpp Source/EazyLookAndFeel.cpp)
     target_include_directories(Bench PRIVATE Source)
     target_compile_definitions(Bench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
-        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="1.8.0")
+        JucePlugin_Name="Eazy Keys" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(Bench PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
